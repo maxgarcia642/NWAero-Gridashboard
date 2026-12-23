@@ -1,0 +1,868 @@
+/* ==================================================================
+   NWAero Grid Dashboard — stylesheet
+
+   Keeps v1's vaporwave identity. Fixes what was measurably broken:
+
+   1. Contrast. v1's --text-muted (#6060a0) on --bg-dark (#0d0221)
+      measures 3.51:1. WCAG 2.2 AA requires 4.5:1 for normal text, so
+      every caption, label, and footnote in v1 failed. Replaced with
+      #9d9dc8 at 7.72:1. --neon-purple measures 4.45:1 and is therefore
+      restricted to borders and large text, never body copy.
+
+   2. Motion. v1 ran a full-viewport scanline overlay plus an infinite
+      pulse animation with no prefers-reduced-motion guard at all —
+      a vestibular-disorder trigger with no opt-out.
+
+   3. Focus. v1 never defined a focus style, so keyboard users had only
+      the UA default, which is invisible against this palette.
+
+   The map's own styles are in src/map/map.css and load with the map.
+   ================================================================== */
+
+:root {
+  /* Identity — retained from v1 */
+  --neon-pink: #ff6ec7;       /* 7.93:1 on --bg-dark — AA pass */
+  --neon-cyan: #00f5ff;       /* 14.80:1 — AA pass */
+  --neon-purple: #bf00ff;     /* 4.45:1 — borders and large text only */
+  --sunset-orange: #ff9966;
+  --chart-line: #e84fb0;      /* the pink, one step deeper so a thin line keeps its colour */
+
+  /* Surfaces */
+  --bg-dark: #0d0221;
+  --bg-panel: #1a0a2e;
+  --bg-panel-alt: #16082a;
+  --bg-elevated: #241040;
+
+  /* Text — all AA-verified against --bg-dark */
+  --text-primary: #e0e0ff;    /* 15.53:1 */
+  --text-secondary: #c3c3e6;  /* 11.71:1 */
+  --text-muted: #9d9dc8;      /* 7.72:1 — was #6060a0 at 3.51:1 */
+
+  /* Semantic status */
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --info: #38bdf8;
+
+  --border: 1px solid rgba(0, 245, 255, 0.28);
+  --border-soft: 1px solid rgba(224, 224, 255, 0.12);
+  --radius: 10px;
+  --gap: 16px;
+  --pad: 16px;
+
+  --scanlines: repeating-linear-gradient(
+    0deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 3px
+  );
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 12px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(191, 0, 255, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(0, 245, 255, 0.10), transparent 55%),
+    var(--bg-dark);
+  background-attachment: fixed;
+}
+
+/* Scanline overlay — decorative, and suppressible. The map sits above it,
+   because lines drawn over a satellite picture are lost detail. */
+body::after,
+.dashboard-header::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--scanlines);
+}
+.dashboard-header::after { position: absolute; }
+.panel-map { position: relative; z-index: 60; }
+
+[hidden] { display: none !important; }
+
+.icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
+
+/* ---------- Accessibility primitives (absent from v1) ---------- */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10000;
+  padding: 12px 20px;
+  background: var(--neon-cyan);
+  color: #04121a;
+  font-weight: 700;
+  border-radius: 0 0 var(--radius) 0;
+}
+.skip-link:focus { left: 0; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+#main:focus,
+#mapSummary:focus { outline: none; }
+
+/* ---------- Header ---------- */
+
+.dashboard-header {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px var(--gap);
+  padding: 14px var(--pad);
+  background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+  border-bottom: 2px solid rgba(255, 110, 199, 0.4);
+}
+
+.brand { margin-right: auto; }
+
+.brand-mark {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(0, 245, 255, 0.55);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-tagline {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.header-meta { text-align: right; }
+
+.clock {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--neon-pink);
+}
+
+.next-refresh {
+  margin: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.header-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.control { display: flex; flex-direction: column; gap: 3px; }
+
+.control-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.control-input {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  /* 44px minimum touch target — v1's controls were 28px on mobile. */
+  min-height: 44px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--neon-cyan);
+  border: var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1.05rem;
+}
+.icon-button:hover { background: rgba(0, 245, 255, 0.12); }
+.icon-button[aria-pressed="true"] {
+  background: rgba(255, 110, 199, 0.18);
+  color: var(--neon-pink);
+  border-color: rgba(255, 110, 199, 0.5);
+}
+/* Switched on, but the browser still needs a click before it plays. */
+.icon-button.is-blocked { border: 2px dashed var(--warn); color: var(--warn); }
+.icon-button.is-spinning .icon { animation: spin 0.9s linear; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Layout ---------- */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+  max-width: 1840px;
+  margin: 0 auto;
+  padding: var(--gap);
+}
+
+.grid-panel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-alt));
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+/* Room for what loads later, so that nothing jumps while someone is reading. */
+.panel-alerts .panel-content { min-height: 8.5rem; }
+.map-modes { min-height: 44px; }
+.map-summary { min-height: 65px; }
+.map-list { min-height: 45px; }
+.map-controls { min-height: 128px; }
+
+@media (min-width: 720px) {
+  .map-summary { min-height: 43px; }
+  .panel-weather, .panel-air, .panel-grid, .panel-traffic { grid-column: span 6; }
+}
+
+@media (min-width: 1100px) {
+  html { scroll-padding-top: 104px; }
+  .dashboard-header { position: sticky; top: 0; }
+
+  .panel-alerts { grid-column: span 4; }
+  .panel-map { grid-column: span 8; }
+  .panel-weather, .panel-air, .panel-grid, .panel-traffic { grid-column: span 4; }
+  .panel-links { grid-column: span 8; }
+
+  /* As tall as the map beside it, however many alerts there are. */
+  .panel-alerts { contain: size; }
+  .panel-alerts .panel-content { min-height: 0; overflow-y: auto; }
+}
+
+@media (min-width: 1400px) {
+  .panel-alerts { grid-column: span 3; }
+  .panel-map { grid-column: span 9; }
+}
+
+/* ---------- Panels ---------- */
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-height: 54px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border-bottom: var(--border-soft);
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-content { padding: var(--pad); flex: 1; }
+.panel-notice { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+
+.panel-problem,
+.weather-notice {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.09);
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+
+.panel-footnote {
+  margin: 12px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  border-top: var(--border-soft);
+  padding-top: 8px;
+}
+.panel-footnote a { color: var(--neon-cyan); }
+
+.panel-stamp,
+.panel-source {
+  margin: 0;
+  padding: 0 var(--pad) 10px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.panel-stamp:empty,
+.panel-source:empty { display: none; }
+
+/* Who says so, and since when. Amber once the value is older than it should be. */
+:is(.panel-source, .observed-at, .air-source, .grid-latest).is-old { color: var(--warn); }
+
+.empty-state { text-align: center; padding: 22px 12px; color: var(--text-muted); }
+.empty-state.error { color: var(--danger); }
+.empty-state .icon { display: block; margin: 0 auto 8px; font-size: 1.8rem; }
+.empty-state p { margin: 0; font-size: 0.85rem; }
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px; /* a finger needs this much, on a card and on the map */
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid rgba(224, 224, 255, 0.24);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.text-button:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--neon-cyan);
+  border-radius: 8px;
+  color: var(--neon-cyan);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.action-link:hover { background: rgba(0, 245, 255, 0.12); }
+
+.table-scroll { overflow: auto; max-height: 260px; }
+
+/* ---------- Feed status (replaces v1's static "LIVE" badge) ---------- */
+
+.feed-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.status-idle,
+.status-off     { color: var(--text-muted); }
+.status-loading { color: var(--info); }
+.status-ok      { color: var(--ok); }
+.status-estimate { color: var(--info); }
+.status-stale   { color: var(--warn); }
+.status-error   { color: var(--danger); }
+
+.count-badge {
+  min-width: 28px;
+  padding: 2px 9px;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--neon-pink);
+  color: #260016;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+/* ---------- Alerts ---------- */
+
+.alert-group {
+  margin: 20px 0 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.alert-group:first-child { margin-top: 0; }
+
+.alert-card {
+  border-left: 4px solid var(--text-muted);
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.alert-extreme  { border-left-color: #ff2d55; background: rgba(255, 45, 85, 0.14); }
+.alert-severe   { border-left-color: var(--danger); background: rgba(251, 113, 133, 0.10); }
+.alert-moderate { border-left-color: var(--warn); }
+.alert-minor    { border-left-color: var(--info); }
+
+.alert-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.alert-event { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.alert-official { margin: 0; font-size: 0.76rem; color: var(--text-muted); }
+.alert-severity {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+.alert-time { margin: 2px 0 0; font-size: 0.88rem; color: var(--text-primary); }
+.alert-facts { margin: 4px 0 0; font-size: 0.84rem; font-weight: 700; color: var(--sunset-orange); }
+.alert-area { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+.alert-issued { margin: 4px 0 0; font-size: 0.76rem; color: var(--text-muted); }
+
+.alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.alert-detail { flex: 1 1 auto; }
+.alert-detail[open] { flex-basis: 100%; }
+.alert-detail summary {
+  width: fit-content;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--neon-cyan);
+}
+.alert-detail p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  white-space: pre-wrap;   /* NWS text is newline-formatted */
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+}
+.alert-detail .alert-instruction { color: var(--warn); font-weight: 600; }
+
+/* ---------- Satellite and radar (the frame; the rest loads with the map) ---------- */
+
+.map-stage {
+  position: relative;
+  isolation: isolate;
+  height: clamp(380px, 62vh, 760px);
+  background: #0b1526;
+}
+
+.map-placeholder,
+.map-fallback {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.map-fallback p { margin: 0; }
+.map-fallback img {
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.map-summary {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: var(--border-soft);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.88rem;
+}
+.map-summary.is-problem { color: var(--warn); }
+
+.map-controls { padding: 12px 14px; }
+/* Set by the script, because older browsers do not know :has(). */
+.is-without-map :is(.map-summary, .map-list, .map-controls) { display: none; }
+
+.map-list {
+  padding: 0 14px;
+  border-bottom: var(--border-soft);
+  font-size: 0.84rem;
+}
+.map-list summary { width: fit-content; padding: 12px 0; cursor: pointer; color: var(--neon-cyan); }
+.map-list ul { margin: 0 0 12px; padding-left: 18px; max-width: 90ch; }
+.map-list li + li { margin-top: 10px; }
+.map-list p { margin: 2px 0 0; color: var(--text-secondary); }
+.map-list a { color: var(--neon-cyan); }
+
+.map-credits {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.map-credits a { color: var(--neon-cyan); }
+
+.map-info {
+  padding: 0 14px 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.map-info summary { width: fit-content; padding: 12px 0; cursor: pointer; color: var(--neon-cyan); }
+.map-info ul { margin: 4px 0 4px; padding-left: 18px; max-width: 90ch; }
+.map-info li + li { margin-top: 5px; }
+
+/* ---------- Weather ---------- */
+
+.weather-primary { text-align: center; margin-bottom: 14px; }
+
+.temp {
+  margin: 0;
+  font-size: clamp(2.8rem, 9vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--neon-pink);
+  text-shadow: 0 0 22px rgba(255, 110, 199, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+.temp-unit { font-size: 0.4em; color: var(--text-secondary); margin-left: 4px; }
+.conditions { margin: 6px 0 0; font-size: 1.02rem; color: var(--text-secondary); }
+.apparent { margin: 2px 0 0; font-size: 0.85rem; color: var(--sunset-orange); }
+.apparent:empty { display: none; }
+.observed-at { margin: 4px 0 0; font-size: 0.76rem; color: var(--text-muted); }
+
+.weather-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.wx-detail {
+  background: rgba(0, 0, 0, 0.25);
+  border: var(--border-soft);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.wx-detail dt {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+.wx-detail dd {
+  margin: 2px 0 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Dewpoint comfort bands — the word is in the title attribute, so
+   colour never carries the meaning on its own. */
+.wx-detail .dewpoint-comfortable { color: var(--ok); }
+.wx-detail .dewpoint-sticky      { color: var(--warn); }
+.wx-detail .dewpoint-oppressive  { color: var(--sunset-orange); }
+.wx-detail .dewpoint-miserable   { color: var(--danger); }
+
+/* ---------- Air quality ---------- */
+
+.aqi-gauge {
+  text-align: center;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 2px solid var(--text-muted);
+  margin-bottom: 12px;
+}
+.aqi-value { margin: 0; font-size: 3rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.aqi-label { margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--text-primary); }
+
+.aqi-good      { border-color: var(--ok);        color: var(--ok); }
+.aqi-moderate  { border-color: var(--warn);      color: var(--warn); }
+.aqi-usg       { border-color: var(--sunset-orange); color: var(--sunset-orange); }
+.aqi-unhealthy { border-color: var(--danger);    color: var(--danger); }
+.aqi-very      { border-color: #c084fc;          color: #c084fc; }
+.aqi-hazardous { border-color: #f43f5e;          color: #f43f5e; }
+
+.air-source {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.air-list { list-style: none; margin: 0; padding: 0; }
+.air-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 8px 0;
+  border-bottom: var(--border-soft);
+}
+.air-row:last-child { border-bottom: 0; }
+.air-name { font-size: 0.85rem; color: var(--text-secondary); }
+.air-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.air-meta { grid-column: 1 / -1; font-size: 0.74rem; color: var(--text-muted); }
+
+/* ---------- Power grid ---------- */
+
+.grid-load {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--neon-cyan);
+  font-variant-numeric: tabular-nums;
+}
+.grid-unit { font-size: 0.45em; color: var(--text-secondary); }
+.grid-latest, .grid-peak { margin: 6px 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+
+.grid-chart {
+  position: relative;
+  margin-top: 14px;
+  min-height: 150px;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.grid-chart svg { display: block; }
+.grid-rule { stroke: rgba(224, 224, 255, 0.14); shape-rendering: crispEdges; }
+.grid-label { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.grid-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.grid-end, .grid-cursor circle { fill: var(--chart-line); stroke: var(--bg-panel); stroke-width: 2; }
+.grid-cursor line { stroke: var(--text-secondary); }
+.grid-tip {
+  position: absolute;
+  top: -8px;
+  margin: 0;
+  padding: 3px 9px;
+  transform: translateX(-50%);
+  border: var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.grid-table { margin-top: 8px; font-size: 0.8rem; }
+.grid-table summary { width: fit-content; padding: 12px 0; cursor: pointer; color: var(--neon-cyan); }
+.grid-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.grid-table th {
+  position: sticky;
+  top: 0;
+  padding: 7px 10px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  text-align: left;
+}
+.grid-table td { padding: 6px 10px; border-bottom: var(--border-soft); }
+.grid-table :is(th, td):last-child { text-align: right; }
+
+/* ---------- Links panel ---------- */
+
+.link-grid {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+.link-grid a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: var(--border-soft);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.84rem;
+  min-height: 44px;
+}
+.link-grid a:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 245, 255, 0.07);
+}
+
+/* ---------- Footer ---------- */
+
+.dashboard-footer {
+  padding: 18px var(--pad) 26px;
+  border-top: var(--border-soft);
+  text-align: center;
+  background: rgba(0, 0, 0, 0.3);
+}
+.footer-disclaimer {
+  max-width: 78ch;
+  margin: 0 auto 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+.footer-sources, .footer-credits {
+  margin: 4px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.dashboard-footer a { color: var(--neon-cyan); }
+/* Links in a row: each one tall enough to hit, and the rows far enough apart for it. */
+.footer-credits { line-height: 2.2; }
+.footer-credits a { display: inline-block; min-height: 24px; }
+
+/* ---------- Plain pages: the privacy note ---------- */
+
+.plain-text {
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 24px var(--pad) 48px;
+}
+.plain-text section + section {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: var(--border-soft);
+}
+.plain-text h1 { margin: 0; font-size: 1.7rem; color: var(--neon-pink); }
+.plain-text h2 { margin: 26px 0 6px; font-size: 1.05rem; color: var(--neon-cyan); }
+.plain-text p { margin: 8px 0 0; }
+.plain-text ul { margin: 8px 0 0; padding-left: 20px; }
+.plain-text li + li { margin-top: 6px; }
+.plain-text a { color: var(--neon-cyan); }
+.plain-text code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.plain-nav { margin: 0 0 20px; font-size: 0.9rem; }
+.plain-nav a { display: inline-block; padding: 12px 2px; }
+.plain-text .plain-date { margin-top: 2px; color: var(--text-muted); font-size: 0.84rem; }
+
+/* Severe-alert body treatment — a border, not a flash. */
+body.has-severe .dashboard-header { border-bottom-color: var(--danger); }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 719px) {
+  :root { --gap: 12px; }
+  .brand { margin-right: 0; }
+  .brand-mark { font-size: 1.2rem; letter-spacing: 0.04em; }
+  .brand-tagline { display: none; }
+  .header-meta { margin-left: auto; }
+  .clock { font-size: 0.86rem; }
+  .next-refresh { font-size: 0.72rem; }
+  .header-controls { width: 100%; }
+  .header-controls .control { flex: 1; }
+  .map-stage { height: clamp(340px, 58vh, 560px); }
+  .map-modes { width: 100%; min-height: 48px; }
+  .panel-alerts .panel-content { min-height: 11rem; }
+}
+
+/* ---------- Motion and contrast preferences ----------
+   v1 had zero prefers-reduced-motion coverage while running a
+   full-viewport scanline overlay and an infinite pulse animation. */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  body::after, .dashboard-header::after { display: none; }   /* remove the scanline entirely */
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-muted: #d5d5f0;
+    --border: 1px solid rgba(0, 245, 255, 0.7);
+    --border-soft: 1px solid rgba(224, 224, 255, 0.4);
+  }
+  body::after, .dashboard-header::after { display: none; }
+}
+
+/* Browsers leave out dark backgrounds on paper, so light text would vanish. */
+@media print {
+  :root {
+    --text-primary: #000;
+    --text-secondary: #222;
+    --text-muted: #444;
+    --neon-cyan: #004d52;
+    --neon-pink: #8a0055;
+    --sunset-orange: #8a3a00;
+    --warn: #6b4a00;
+    --danger: #96001f;
+    --ok: #0a5c2a;
+    --info: #084d73;
+  }
+  body::after, .dashboard-header::after,
+  .header-controls, .panel-map, .panel-links { display: none; }
+  .grid-panel { break-inside: avoid; border: 1px solid #999; background: none; }
+  .panel-alerts { contain: none; }
+  body, .dashboard-header { background: #fff; }
+}

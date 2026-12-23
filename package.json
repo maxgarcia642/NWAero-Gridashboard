@@ -1,22 +1,40 @@
 {
-  "name": "nwa-grid-dashboard",
-  "version": "1.0.0",
-  "description": "Modern single-page dashboard remake of the NWA tracker in vaporwave weather channel style",
-  "main": "index.html",
-  "scripts": {
-    "start": "npx serve -l 3000",
-    "serve": "python3 -m http.server 8000"
-  },
-  "keywords": [
-    "weather",
-    "dashboard",
-    "nwa",
-    "arkansas",
-    "vaporwave",
-    "nws-api",
-    "idrive-arkansas"
-  ],
-  "author": "",
+  "name": "nwaero-grid-dashboard",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Northwest Arkansas weather, satellite and radar map, air quality, and electrical grid dashboard",
+  "author": "Maximiliano Garcia",
   "license": "MIT",
-  "devDependencies": {}
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maxgarcia642/NWAero-Gridashboard"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "a11y": "lhci autorun"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@lhci/cli": "^0.18.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.7.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "bootstrap-icons": "^1.13.2",
+    "jsdom": "^29.1.1",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.23.1"
+  }
 }

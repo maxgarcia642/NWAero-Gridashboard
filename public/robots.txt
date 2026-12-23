@@ -1,0 +1,5 @@
+# NWAero Grid is public and has nothing to hide from search engines.
+User-agent: *
+Allow: /
+# The functions answer with data for the page, not with pages.
+Disallow: /api/

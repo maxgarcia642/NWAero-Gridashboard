@@ -1,13 +1,21 @@
 # Dependencies
 node_modules/
 
-# IDE
+# Build and test output
+dist/
+build/
+coverage/
+.vitest/
+.lighthouseci/
+.netlify/
+
+# Editors
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# OS
+# Operating system
 .DS_Store
 Thumbs.db
 
@@ -15,10 +23,6 @@ Thumbs.db
 *.log
 npm-debug.log*
 
-# Build
-dist/
-build/
-
-# Environment
+# Keys. .env.example is the one that belongs in the repository.
 .env
 .env.local

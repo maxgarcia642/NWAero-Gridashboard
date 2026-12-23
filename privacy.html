@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Privacidad — NWAero Grid</title>
+
+  <meta name="description" content="What NWAero Grid keeps on your device, what it sends and to whom. No analytics, no tracking cookies, no ads.">
+  <meta name="theme-color" content="#0d0221">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <!-- One page, both languages, and no script: nothing here can track anyone. -->
+  <main class="plain-text" id="main">
+    <p class="plain-nav">
+      <a href="/">NWAero Grid</a> ·
+      <a href="#en" lang="en" hreflang="en">English</a> ·
+      <a href="#es" lang="es" hreflang="es">Español</a>
+    </p>
+
+    <section id="en" lang="en" aria-labelledby="enHeading">
+      <h1 id="enHeading">Privacy</h1>
+      <p class="plain-date">Last updated December 23, 2026</p>
+      <p>NWAero Grid is a personal, non-commercial project. It has no accounts, no ads and no analytics.</p>
+
+      <h2>What NWAero collects</h2>
+      <p>Nothing. NWAero has no analytics scripts, no tracking cookies and no advertising, and it loads no fonts from other sites. Nobody at NWAero can see who visits or what they look at.</p>
+
+      <h2>What stays on your device</h2>
+      <ul>
+        <li>The city, the language and the warning sound you chose, so the page opens the way you left it. Your browser keeps them in its local storage under the names <code>nwaero.city</code>, <code>nwaero.lang</code> and <code>nwaero.sound</code>.</li>
+        <li>A copy of the page and of the latest data, so the page can still open when the connection is poor.</li>
+      </ul>
+      <p>You can remove both by clearing this site’s data in your browser.</p>
+
+      <h2>Your location</h2>
+      <p>NWAero asks your browser for your location only when you press “Show where I am” on the map. The position is used on your own device, to mark the map and to compare it with the warnings on the map. It is not sent to NWAero and it is not saved. It is gone when you close or reload the page.</p>
+      <p>One thing to know: the map then moves to where you are and loads pictures of that area. The organizations that supply the pictures, listed below, receive requests for that part of the map, as they do for any part you look at.</p>
+
+      <h2>Who your browser talks to</h2>
+      <p>To show its data, the page asks these organizations directly. Each of them sees your IP address and the technical details that every website receives, and handles them under its own rules.</p>
+      <ul>
+        <li>National Weather Service and NOAA (<code>api.weather.gov</code>, <code>radar.weather.gov</code>, <code>satellitemaps.nesdis.noaa.gov</code>): alerts, observations, radar and satellite pictures.</li>
+        <li>NASA (<code>gibs.earthdata.nasa.gov</code>): satellite pictures when NOAA’s are not available.</li>
+        <li>Iowa Environmental Mesonet at Iowa State University (<code>mesonet.agron.iastate.edu</code>): radar pictures.</li>
+        <li>U.S. Geological Survey (<code>basemap.nationalmap.gov</code>): the photo mosaic of the ground.</li>
+        <li>OpenFreeMap (<code>tiles.openfreemap.org</code>): place names, roads and the lettering on the map.</li>
+        <li>Microsoft Planetary Computer (<code>planetarycomputer.microsoft.com</code>, <code>naipeuwest.blob.core.windows.net</code>): aerial photos from the U.S. Department of Agriculture.</li>
+        <li>Element 84 Earth Search and Amazon Web Services (<code>earth-search.aws.element84.com</code>, <code>sentinel-cogs.s3.us-west-2.amazonaws.com</code>): Sentinel-2 satellite pictures.</li>
+        <li>Open-Meteo (<code>air-quality-api.open-meteo.com</code>): the air quality estimate. It receives the coordinates of the city you chose, not your own location.</li>
+      </ul>
+      <p>Two sources need a key that has to stay secret, so NWAero’s own server asks them for you: OpenAQ for air monitors and the U.S. Energy Information Administration for power demand. OpenAQ receives the coordinates of the city you chose. Neither receives anything about you.</p>
+      <p>The site is hosted by Netlify, which, like any web host, processes technical details such as your IP address in order to deliver the pages.</p>
+
+      <h2>Links to other sites</h2>
+      <p>Links to weather.gov, IDrive Arkansas and the other sources open those sites, which have their own privacy rules.</p>
+
+      <h2>Questions</h2>
+      <p>Open an issue at <a href="https://github.com/maxgarcia642/NWAero-Gridashboard/issues" target="_blank" rel="noopener noreferrer">github.com/maxgarcia642/NWAero-Gridashboard <span class="visually-hidden">(opens in a new tab)</span></a>.</p>
+    </section>
+
+    <section id="es" lang="es" aria-labelledby="esHeading">
+      <h1 id="esHeading">Privacidad</h1>
+      <p class="plain-date">Última actualización: 23 de diciembre de 2026</p>
+      <p>NWAero Grid es un proyecto personal y sin fines comerciales. No tiene cuentas, anuncios ni analítica.</p>
+
+      <h2>Qué recopila NWAero</h2>
+      <p>Nada. NWAero no usa programas de analítica, cookies de rastreo ni publicidad, y no carga tipos de letra desde otros sitios. Nadie en NWAero puede ver quién visita la página ni qué mira.</p>
+
+      <h2>Qué se queda en su dispositivo</h2>
+      <ul>
+        <li>La ciudad, el idioma y el sonido de aviso que usted eligió, para que la página se abra como la dejó. Su navegador los guarda en su almacenamiento local con los nombres <code>nwaero.city</code>, <code>nwaero.lang</code> y <code>nwaero.sound</code>.</li>
+        <li>Una copia de la página y de los datos más recientes, para que la página pueda abrirse con mala conexión.</li>
+      </ul>
+      <p>Puede borrar ambas cosas eliminando los datos de este sitio en su navegador.</p>
+
+      <h2>Su ubicación</h2>
+      <p>NWAero solo le pide su ubicación al navegador cuando usted pulsa «Mostrar dónde estoy» en el mapa. La posición se usa en su propio dispositivo, para marcarla en el mapa y compararla con los avisos del mapa. No se envía a NWAero ni se guarda. Desaparece al cerrar o recargar la página.</p>
+      <p>Algo que conviene saber: el mapa se mueve entonces a donde usted está y carga imágenes de esa zona. Las organizaciones que proporcionan las imágenes, indicadas abajo, reciben solicitudes de esa parte del mapa, igual que de cualquier otra parte que usted mire.</p>
+
+      <h2>Con quién se comunica su navegador</h2>
+      <p>Para mostrar los datos, la página los pide directamente a estas organizaciones. Cada una ve su dirección IP y los datos técnicos que recibe cualquier sitio web, y los trata según sus propias normas.</p>
+      <ul>
+        <li>Servicio Nacional de Meteorología y NOAA (<code>api.weather.gov</code>, <code>radar.weather.gov</code>, <code>satellitemaps.nesdis.noaa.gov</code>): alertas, observaciones e imágenes de radar y de satélite.</li>
+        <li>NASA (<code>gibs.earthdata.nasa.gov</code>): imágenes de satélite cuando las de la NOAA no están disponibles.</li>
+        <li>Iowa Environmental Mesonet, de la Universidad Estatal de Iowa (<code>mesonet.agron.iastate.edu</code>): imágenes de radar.</li>
+        <li>Servicio Geológico de EE. UU. (<code>basemap.nationalmap.gov</code>): el mosaico de fotos del terreno.</li>
+        <li>OpenFreeMap (<code>tiles.openfreemap.org</code>): nombres de lugares, carreteras y la letra del mapa.</li>
+        <li>Microsoft Planetary Computer (<code>planetarycomputer.microsoft.com</code>, <code>naipeuwest.blob.core.windows.net</code>): fotos aéreas del Departamento de Agricultura de EE. UU.</li>
+        <li>Element 84 Earth Search y Amazon Web Services (<code>earth-search.aws.element84.com</code>, <code>sentinel-cogs.s3.us-west-2.amazonaws.com</code>): imágenes del satélite Sentinel-2.</li>
+        <li>Open-Meteo (<code>air-quality-api.open-meteo.com</code>): la estimación de la calidad del aire. Recibe las coordenadas de la ciudad que usted eligió, no su propia ubicación.</li>
+      </ul>
+      <p>Dos fuentes necesitan una clave que debe mantenerse en secreto, así que el servidor de NWAero las consulta por usted: OpenAQ para los monitores de aire y la Administración de Información Energética de EE. UU. para la demanda eléctrica. OpenAQ recibe las coordenadas de la ciudad que usted eligió. Ninguna de las dos recibe nada sobre usted.</p>
+      <p>El sitio está alojado en Netlify, que, como cualquier servicio de alojamiento web, procesa datos técnicos como su dirección IP para entregar las páginas.</p>
+
+      <h2>Enlaces a otros sitios</h2>
+      <p>Los enlaces a weather.gov, IDrive Arkansas y las demás fuentes abren esos sitios, que tienen sus propias normas de privacidad.</p>
+
+      <h2>Preguntas</h2>
+      <p>Abra un reporte («issue») en <a href="https://github.com/maxgarcia642/NWAero-Gridashboard/issues" target="_blank" rel="noopener noreferrer">github.com/maxgarcia642/NWAero-Gridashboard <span class="visually-hidden">(se abre en una pestaña nueva)</span></a>, en inglés o en español.</p>
+    </section>
+  </main>
+</body>
+</html>
