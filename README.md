@@ -159,10 +159,9 @@ do not allow its feed to be copied without permission.
 
 [docs/adr](docs/adr) holds one short record for each choice that shapes the
 project: the Node version, the air quality formula, the traffic link, the two
-functions, the map and its picture sources, and the air estimate. Records 0005
-and 0006 are marked as proposed. The roadmap and the build guide that the
-records mention are the maintainer's planning documents and are not part of
-this repository.
+functions, the map and its picture sources, and the air estimate. All six are
+accepted. The roadmap and the build guide that the records mention are the
+maintainer's planning documents and are not part of this repository.
 
 ## Accessibility
 

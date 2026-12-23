@@ -1,7 +1,7 @@
 # 0005. Bring the map forward, with pictures straight from their publishers
 
 Date: 2026-12-23
-Status: proposed
+Status: accepted
 
 ## Context
 
@@ -61,8 +61,8 @@ named in the privacy note.
   until a release changes it.
 - It costs speed on a phone. Four Lighthouse phone runs gave 46, 48, 54 and 63
   for performance, against 78 and 95 for version 2.0 on the same computer. The
-  target is 85, so `npm run a11y` and every pull request warn about it. The
-  accessibility score was 100 each time.
+  target is 85, so `npm run a11y` warns about it, and the workflow on GitHub
+  does on some runs. The accessibility score was 100 each time.
 - The content security policy grows from two outside hosts to twelve. Any of
   them can be slow, move or stop. Each layer fails by itself and says so. Where
   the map cannot run at all, the weather service's still radar picture takes

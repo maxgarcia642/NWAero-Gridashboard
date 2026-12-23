@@ -1,7 +1,7 @@
 # 0006. Show a model estimate when no air monitor has a recent reading
 
 Date: 2026-12-23
-Status: proposed
+Status: accepted
 
 ## Context
 

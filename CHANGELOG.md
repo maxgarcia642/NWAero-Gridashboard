@@ -86,8 +86,8 @@ forward into this version, together with the repairs it had planned for 2.1.
   shipped file names the traffic feed.
 - The build writes `/licenses.txt` with the licences of MapLibre GL JS and
   Bootstrap Icons.
-- `docs/adr` has six decision records. Two are still marked as proposed: the map
-  and its picture sources, and the air estimate.
+- `docs/adr` has six decision records. The two newest are for the map and its
+  picture sources, and for the air estimate.
 
 ## 2.0.0
 
