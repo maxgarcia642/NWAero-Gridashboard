@@ -212,8 +212,10 @@ talks to, and it can still be read offline.
 
 ## Known limits
 
-- Version 2.1 has not been deployed. The checks behind this file ran on one
-  Windows computer: unit tests, the build, and a browser on the local preview.
+- Version 2.1 is not on the live site yet. It was checked in three places: on
+  one Windows computer (unit tests, the build, a browser on the local preview),
+  by the workflow on GitHub, and on a Netlify deploy preview, where the page,
+  both functions and the offline copy were tried without keys.
 - The two functions are tested against stand-ins for OpenAQ and EIA, not against
   the live services, because no keys were at hand.
 - Aerial photos cover Benton and Washington counties. Elsewhere the ground is a
@@ -230,7 +232,8 @@ talks to, and it can still be read offline.
   Arkansas. It spans many states and is not a figure for Northwest Arkansas.
 - Starting the map keeps a slow phone busy for a few seconds. Four Lighthouse
   phone runs gave 46, 48, 54 and 63 for performance, against 78 and 95 for v2.0
-  on the same computer, so `npm run a11y` warns about its target of 85.
+  on the same computer, and GitHub's runner gave 73 to 76. The target is 85, so
+  `npm run a11y` and the workflow warn about it.
 - Offline, the page shows the last data it saved, with its age. Map pictures are
   not saved, so that old weather never passes for new.
 - Unit tests cover the logic, not the drawing. There are no end-to-end tests.

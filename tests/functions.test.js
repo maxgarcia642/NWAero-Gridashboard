@@ -249,6 +249,11 @@ describe('the headers in netlify.toml', () => {
     });
     expect(headersFor(rules, '/sw.js')['Cache-Control']).toBe('no-cache');
     expect(headersFor(rules, '/')).not.toHaveProperty('Cache-Control');
+    // The host does not know the ending, so the type has to be named.
+    expect(headersFor(rules, '/manifest.webmanifest')['Content-Type']).toMatch(
+      /^application\/manifest\+json\b/,
+    );
+    expect(headersFor(rules, '/')).not.toHaveProperty('Content-Type');
   });
 
   it('allow no code or styles from other sites', () => {
