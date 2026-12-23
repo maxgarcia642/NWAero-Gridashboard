@@ -179,7 +179,8 @@ this repository.
   not re-read every minute.
 - Buttons, menus and links that stand alone are at least 44 px high and wide,
   measured at phone and desktop width. Links in the footer's rows are 27 px
-  high. Links inside a sentence are as tall as the text.
+  high. The round button for the map's credits is drawn 24 px wide and has a
+  touch area of 44 px. Links inside a sentence are as tall as the text.
 - The chart and the before-and-after slider work from the keyboard, and the
   chart has a table with the same numbers. The warnings on the map are repeated
   as a list.
@@ -232,8 +233,9 @@ talks to, and it can still be read offline.
   Arkansas. It spans many states and is not a figure for Northwest Arkansas.
 - Starting the map keeps a slow phone busy for a few seconds. Four Lighthouse
   phone runs gave 46, 48, 54 and 63 for performance, against 78 and 95 for v2.0
-  on the same computer, and GitHub's runner gave 73 to 76. The target is 85, so
-  `npm run a11y` and the workflow warn about it.
+  on the same computer. GitHub's runner is faster: 73 to 76 in one run of the
+  workflow, and 85 or more for the best of three in the next. The target is 85,
+  so `npm run a11y` warns about it, and the workflow does on some runs.
 - Offline, the page shows the last data it saved, with its age. Map pictures are
   not saved, so that old weather never passes for new.
 - Unit tests cover the logic, not the drawing. There are no end-to-end tests.
