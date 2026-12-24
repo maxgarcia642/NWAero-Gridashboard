@@ -62,8 +62,9 @@ tests, Netlify Functions for the two sources that need a secret key.
 v1 loaded Bootstrap CSS, the Bootstrap JS bundle, and Chart.js — roughly 647 KB
 across six blocking requests — to render a grid, four utility classes, and a
 20-point line. Everything in v2.1 except the map is 125 KB, or 42 KB compressed.
-The map adds 1.7 MB, or 450 KB compressed. It starts once alerts and weather
-have answered, or after three seconds, so it does not hold them up.
+The map adds 1.7 MB, or 450 KB compressed. It downloads when its panel comes
+near the screen and starts once alerts and weather have answered, or after
+three seconds, so starting it does not hold them up.
 
 ## Getting started
 

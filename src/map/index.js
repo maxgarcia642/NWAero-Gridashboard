@@ -395,13 +395,16 @@ export async function createMapPanel({ city, onAlert }) {
   }
 
   async function togglePlay() {
-    const { live } = ui;
+    const mine = ui;
+    const { live } = mine;
     if (live.player.playing) {
       live.player.pause();
       return;
     }
     syncPlayButton(false, 0, 1);
-    state.preparing = true;
+    // Noted on this map, not for all of them: a map that was replaced finishes
+    // late, and must not report that the loop of the new one is ready.
+    mine.preparing = true;
     try {
       await live.prepare();
       if (state.mode === 'live' && ui?.live === live) live.player.play();
@@ -409,7 +412,7 @@ export async function createMapPanel({ city, onAlert }) {
       // The map may have been built again meanwhile, and its button with it.
       if (ui?.live === live) syncPlayButton(false);
     } finally {
-      state.preparing = false;
+      mine.preparing = false;
     }
   }
 
@@ -1021,7 +1024,7 @@ export async function createMapPanel({ city, onAlert }) {
       } else {
         drawWarnings();
       }
-      const busy = ui.live.player.playing || state.preparing;
+      const busy = ui.live.player.playing || ui.preparing;
       const wanted = due(state.liveAt, waitFor(REFRESH_LIVE, state.liveFailures));
       if (state.mode === 'live' && wanted && !busy) refreshLive();
       else describe();

@@ -8,7 +8,7 @@
 
 import { CONFIG } from '../core/config.js';
 import { FetchError, fetchWithMeta } from '../core/net.js';
-import { isReal, NWS_PAGE, sourceOf } from '../panels/alert-source.js';
+import { isReal, isWithdrawn, NWS_PAGE, sourceOf } from '../panels/alert-source.js';
 import { pointInGeometry } from './geo.js';
 
 /** Warnings that come with a drawn shape and need action within the hour. */
@@ -41,6 +41,9 @@ export function endOf(properties) {
   return Number.isFinite(time) ? time : null;
 }
 
+/** A real alert that has not been cancelled or replaced: the same rule as the alert list. */
+const stands = (feature) => isReal(feature) && !isWithdrawn(feature);
+
 /**
  * Shapes for the storm warnings in force.
  *
@@ -50,7 +53,7 @@ export function warningShapes(features, labelFor, now = Date.now()) {
   return (features ?? [])
     .filter((feature) => {
       const end = endOf(feature.properties);
-      return feature.geometry && isReal(feature) && (end === null || end > now);
+      return feature.geometry && stands(feature) && (end === null || end > now);
     })
     .map(({ id, geometry, properties: p }) => {
       const { kind, color, order } = kindOf(p.event);
@@ -154,8 +157,9 @@ export function travel([lon, lat], heading, miles) {
  */
 export function motionShapes(features, labelFor, now = Date.now()) {
   return (features ?? []).flatMap((feature) => {
-    // The storm of a drill is on no radar, so it gets no line either.
-    if (!isReal(feature)) return [];
+    // The storm of a drill is on no radar, and a warning that was cancelled has
+    // no storm left to follow. Neither gets a line.
+    if (!stands(feature)) return [];
     const p = feature.properties;
     const motion = parseMotion(p?.parameters?.eventMotionDescription?.[0]);
     const end = endOf(p);

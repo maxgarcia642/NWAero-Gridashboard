@@ -17,7 +17,7 @@ import { clockTimeAndDay } from '../i18n/format.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { milesToGeometry } from '../map/geo.js';
 import { eventName, isTranslated } from './alert-names.js';
-import { isReal, issuedBy, officialText, sourceOf } from './alert-source.js';
+import { isReal, issuedBy, isWithdrawn, officialText, sourceOf } from './alert-source.js';
 
 /** Warnings that need action now, most dangerous first. */
 const URGENT = [
@@ -122,12 +122,18 @@ export function readAlert(feature, city) {
   };
 }
 
-/** One entry per warning, the one closest to the city when there are several. */
+/**
+ * One entry per warning: the message closest to the city when there are
+ * several, and of two that are equally close the one sent last.
+ */
 function withoutRepeats(alerts) {
   const best = new Map();
   for (const alert of alerts) {
     const other = best.get(alert.key);
-    if (!other || (alert.miles ?? 999) < (other.miles ?? 999)) best.set(alert.key, alert);
+    // Below zero when this message is the closer of the two.
+    const miles = other ? (alert.miles ?? 999) - (other.miles ?? 999) : -1;
+    const sentLater = (alert.sent ?? 0) > (other?.sent ?? 0);
+    if (miles < 0 || (miles === 0 && sentLater)) best.set(alert.key, alert);
   }
   return [...best.values()];
 }
@@ -152,7 +158,8 @@ export async function savedAlerts() {
 
 /** Sorts the list for one city and works out how far away each alert is. */
 export function alertsFor(city, list) {
-  const real = list.features.filter(isReal);
+  // Not a drill, and not the notice that an alert has been cancelled or replaced.
+  const real = list.features.filter((feature) => isReal(feature) && !isWithdrawn(feature));
   const read = stillInForce(real.map((feature) => readAlert(feature, city)));
   const alerts = withoutRepeats(read).sort(
     (a, b) => Number(b.here) - Number(a.here) || a.rank - b.rank || (a.end ?? 0) - (b.end ?? 0),

@@ -25,6 +25,22 @@ const first = (list) => (Array.isArray(list) ? list[0] : list) ?? null;
 export const isReal = ({ properties }) => (properties?.status ?? 'Actual') === 'Actual';
 
 /**
+ * The weather service keeps a message on its list of active alerts after it has
+ * cancelled the alert, or replaced it with a more serious one. The message still
+ * carries the old end time, so by its times alone it would pass for an alert in
+ * force. Three things give it away: its urgency is "Past", its code says "CAN"
+ * (cancelled) or "UPG" (upgraded) where an alert in force says "NEW" or "CON",
+ * or it is a "Cancel" message. One of the three is enough.
+ *
+ * On December 24, 2026 this was 28 of the 948 messages on the national list.
+ */
+export function isWithdrawn({ properties }) {
+  if (properties?.urgency === 'Past' || properties?.messageType === 'Cancel') return true;
+  // "/O.CAN.KTSA.TO.W.0098.000000T0000Z-261223T0545Z/"
+  return /^\/[A-Z]\.(?:CAN|UPG)\./.test(String(first(properties?.parameters?.VTEC) ?? ''));
+}
+
+/**
  * Where the weather service shows the full text. "TORTSA" is a tornado warning
  * from the Tulsa office, and its page lists every tornado warning Tulsa has out.
  *

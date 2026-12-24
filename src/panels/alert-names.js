@@ -57,7 +57,8 @@ const SPANISH = {
 };
 
 export function eventName(event) {
-  return (getLanguage() === 'es' && SPANISH[event]) || event;
+  // Only names on the list. A plain lookup would also find what every object has, such as "constructor".
+  return getLanguage() === 'es' && Object.hasOwn(SPANISH, event) ? SPANISH[event] : event;
 }
 
 /** Whether the title on screen differs from the official English name. */

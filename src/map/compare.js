@@ -39,7 +39,7 @@ const KEYS = { ArrowLeft: -2, ArrowDown: -2, ArrowRight: 2, ArrowUp: 2, PageDown
 export function nextPosition(position, key) {
   if (key === 'Home') return 0;
   if (key === 'End') return 100;
-  if (!(key in KEYS)) return null;
+  if (!Object.hasOwn(KEYS, key)) return null;
   return Math.min(100, Math.max(0, position + KEYS[key]));
 }
 

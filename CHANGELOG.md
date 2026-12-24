@@ -72,6 +72,11 @@ forward into this version, together with the repairs it had planned for 2.1.
 - The grid panel named a winter record that could not be confirmed. It is gone.
 - Test messages and drills from the weather service were listed like real
   alerts. They are left out now.
+- An alert that the weather service had cancelled, or replaced with a more
+  serious one, stayed in the list until its old end time and could set off the
+  warning sound. It is left out now.
+- On a slow connection, the map could put the date of a newly chosen photo on
+  the photo before it. It now says that the picture is loading until it is there.
 
 ### For developers
 
@@ -92,6 +97,8 @@ forward into this version, together with the repairs it had planned for 2.1.
   Bootstrap Icons.
 - `docs/adr` has six decision records. The two newest are for the map and its
   picture sources, and for the air estimate.
+- `node scripts/build-aerial-index.mjs` lists each aerial photo under the name
+  it has in the catalogue, so running it again gives the file the site ships.
 
 ## 2.0.0
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as clouds from '../src/map/clouds.js';
 import { createSwipe, linkMaps, nextPosition } from '../src/map/compare.js';
 import { createLive, inBatches } from '../src/map/live.js';
-import { aerialScene, createSceneLayers, sceneMinZoom } from '../src/map/scenes.js';
+import { aerialScene, createSceneLayers, sceneMinZoom, whenLoaded } from '../src/map/scenes.js';
 import { createTileClient } from '../src/map/tile-client.js';
 import { STORM_NIGHT, stubNetwork } from './helpers.js';
 
@@ -21,9 +21,12 @@ const NEWEST = STORM_NIGHT - 3 * MINUTE;
 function fakeMap() {
   const layers = new Map();
   const sources = new Set(['base']);
+  const heard = new Set();
   layers.set('base', { paint: {}, layout: {} });
-  return {
+  const map = {
     layers,
+    /** False for as long as a picture is still on its way. */
+    loaded: true,
     addLayer: ({ id, paint = {}, layout = {} }) => layers.set(id, { paint, layout }),
     removeLayer: (id) => layers.delete(id),
     getLayer: (id) => layers.get(id),
@@ -31,15 +34,34 @@ function fakeMap() {
     addSource: (id) => sources.add(id),
     removeSource: (id) => sources.delete(id),
     getSource: (id) => sources.has(id),
-    isSourceLoaded: () => true,
+    isSourceLoaded: () => map.loaded,
     setPaintProperty: (id, name, value) => {
       layers.get(id).paint[name] = value;
     },
     setLayoutProperty: (id, name, value) => {
       layers.get(id).layout[name] = value;
     },
-    on: (_event, listener) => queueMicrotask(listener),
-    off: () => {},
+    // The real map reports on its pictures many times a second. This one does so
+    // once, right after somebody starts to listen, and after that only when told to.
+    on(event, listener) {
+      const entry = { event, listener };
+      heard.add(entry);
+      if (event !== 'remove') queueMicrotask(() => heard.has(entry) && listener());
+    },
+    off(event, listener) {
+      for (const entry of heard) {
+        if (entry.event === event && entry.listener === listener) heard.delete(entry);
+      }
+    },
+    fire(event) {
+      for (const entry of [...heard]) if (entry.event === event) entry.listener();
+    },
+    /** Like the real one: what it held is gone before it says so. */
+    remove() {
+      layers.clear();
+      sources.clear();
+      map.fire('remove');
+    },
     radarOnScreen: () =>
       [...layers]
         .filter(([id, { paint, layout }]) => {
@@ -47,6 +69,7 @@ function fakeMap() {
         })
         .map(([id]) => id),
   };
+  return map;
 }
 
 const radarAt = (time) => ['n0q_0.json', { meta: { valid: new Date(time).toISOString() } }];
@@ -78,6 +101,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   live.player.pause();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -345,6 +369,73 @@ describe('dated photos', () => {
     expect(scenes.wants(newer.id)).toBe(false);
     expect(scenes.loading).toBe(false);
   });
+
+  it('leave the photo before up for as long as the next one takes, without its date', async () => {
+    vi.useFakeTimers();
+    const scenes = createSceneLayers(map, 'state-line');
+    const [older, newer] = [aerialScene(2023), aerialScene(2025)];
+    await scenes.show(older);
+    map.loaded = false;
+    const came = vi.fn();
+    scenes.show(newer).then(came);
+    // Far longer than the eight seconds after which the old photo used to go, loaded or not.
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(came).not.toHaveBeenCalled();
+    expect(scenes.loading).toBe(true);
+    expect(scenes.wants(older.id)).toBe(true);
+    expect(map.layers.get(older.id).layout.visibility).not.toBe('none');
+
+    map.loaded = true;
+    map.fire('idle');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(came).toHaveBeenCalled();
+    expect(scenes.loading).toBe(false);
+    expect(map.layers.get(older.id).layout.visibility).toBe('none');
+  });
+
+  it('are given up on a map that is taken away, which is then left alone', async () => {
+    const scenes = createSceneLayers(map, 'state-line');
+    // One photo more than is kept, so the oldest is due to be cleared away.
+    for (const year of [2019, 2021, 2023]) await scenes.show(aerialScene(year));
+    map.loaded = false;
+    const coming = scenes.show(aerialScene(2025));
+    const cleared = vi.spyOn(map, 'removeLayer');
+    const switched = vi.spyOn(map, 'setLayoutProperty');
+    map.remove();
+    // The real map throws when it is asked to clear a layer after it is gone.
+    await expect(coming).resolves.toBeUndefined();
+    expect(cleared).not.toHaveBeenCalled();
+    expect(switched).not.toHaveBeenCalled();
+  });
+
+  it('are told apart from photos that were given up on', async () => {
+    vi.useFakeTimers();
+    map.addSource('slow');
+    map.loaded = false;
+    const answers = [];
+    whenLoaded(map, 'slow').then((came) => answers.push(['eight seconds', came]));
+    whenLoaded(map, 'slow', Number.POSITIVE_INFINITY).then((came) =>
+      answers.push(['no limit', came]),
+    );
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(answers).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answers).toEqual([['eight seconds', false]]);
+    map.loaded = true;
+    map.fire('sourcedata');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(answers).toEqual([
+      ['eight seconds', false],
+      ['no limit', true],
+    ]);
+    // A source that is taken out of the map will never be loaded.
+    map.loaded = false;
+    const gone = whenLoaded(map, 'slow', Number.POSITIVE_INFINITY);
+    await vi.advanceTimersByTimeAsync(0);
+    map.removeSource('slow');
+    map.fire('idle');
+    await expect(gone).resolves.toBe(false);
+  });
 });
 
 describe('before and after', () => {
@@ -355,6 +446,8 @@ describe('before and after', () => {
     expect(nextPosition(50, 'Home')).toBe(0);
     expect(nextPosition(50, 'End')).toBe(100);
     expect(nextPosition(50, 'Tab')).toBeNull();
+    // Only the keys on the list, not every name an object answers to.
+    expect(nextPosition(50, 'constructor')).toBeNull();
   });
 
   it('cuts the newer picture at the handle and says how far it is', () => {

@@ -16,9 +16,11 @@ The maintainer asked for the satellite and radar map now, ahead of that plan.
 
 Version 2.1 has the map, built on MapLibre GL JS.
 
-The map is a part of the build of its own. It loads when its panel comes near
-the screen, and not before alerts and weather have answered or three seconds
-have passed. Nothing else on the page waits for it.
+The map is a part of the build of its own. Its download begins when its panel
+comes near the screen, alongside whatever else is loading. The map itself
+starts only once alerts and weather have answered or three seconds have passed,
+because starting it holds the page still for a moment. Nothing else on the page
+waits for it.
 
 Pictures and data come straight from the organizations that publish them. The
 browser asks each one directly. All are free and need no key.

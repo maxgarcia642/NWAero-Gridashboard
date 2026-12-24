@@ -139,8 +139,9 @@ async function fromService(photo, tile, signal) {
 export async function aerialTile(years, year, tile, signal, fromFiles) {
   const photos = photosForTile(years, year, tile);
   if (!photos.length) return null;
+  const asked = photos.map((photo) => fromService(photo, tile, signal));
   try {
-    const images = await Promise.all(photos.map((photo) => fromService(photo, tile, signal)));
+    const images = await Promise.all(asked);
     if (images.length === 1 && photos[0].clip.join() === `0,0,${tile.size},${tile.size}`) {
       return images[0];
     }
@@ -153,6 +154,10 @@ export async function aerialTile(years, year, tile, signal, fromFiles) {
     });
     return canvas.transferToImageBitmap();
   } catch (error) {
+    // One photo that fails leaves the others without a use, also those that
+    // are still on their way. A picture holds its memory until it is closed,
+    // and nothing else would close these.
+    for (const one of asked) one.then((image) => image.close()).catch(() => {});
     if (signal.aborted) throw error;
     return fromFiles(
       tile,

@@ -182,5 +182,8 @@ describe('words that depend on the data', () => {
     expect(eventName('Tornado Watch')).toBe('Vigilancia de Tornado');
     expect(eventName('Tsunami Warning')).toBe('Tsunami Warning');
     expect(isTranslated('Tsunami Warning')).toBe(false);
+    // A name that every object happens to have is still only a name.
+    expect(eventName('constructor')).toBe('constructor');
+    expect(isTranslated('toString')).toBe(false);
   });
 });

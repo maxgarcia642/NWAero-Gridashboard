@@ -103,6 +103,63 @@ describe('the alert list', () => {
     await expect(load(rogers, [...saved.features, update])).resolves.toHaveLength(5);
   });
 
+  it('shows the message that was sent last when two about one warning are equally close', () => {
+    const first = structuredClone(byKey('TO.W.0084'));
+    first.properties.sent = '2026-12-22T22:40:00-06:00';
+    const update = structuredClone(first);
+    Object.assign(update.properties, {
+      id: `${first.properties.id}.update`,
+      sent: '2026-12-22T22:52:00-06:00',
+    });
+    // Whichever of the two the weather service lists first.
+    for (const features of [
+      [first, update],
+      [update, first],
+    ]) {
+      const { alerts } = alertsFor(rogers, { features });
+      expect(alerts.map(({ id }) => id)).toEqual([update.properties.id]);
+    }
+  });
+
+  // Shaped like the messages on the national list on December 24, 2026. Each
+  // still had its old end time, hours away, and the status of a real alert.
+  it.each([
+    ['is marked as past', { urgency: 'Past' }, 'CON'],
+    ['has a code that says cancelled', {}, 'CAN'],
+    ['has a code that says replaced by a more serious one', {}, 'UPG'],
+    ['is a cancel message', { messageType: 'Cancel' }, 'CON'],
+  ])(
+    'leaves out a watch that the weather service still lists but that %s',
+    async (_what, changes, action) => {
+      const watch = structuredClone(byKey('TO.A.0734'));
+      Object.assign(watch.properties, changes);
+      watch.properties.parameters.VTEC = [`/O.${action}.KTSA.TO.A.0734.000000T0000Z-261223T0800Z/`];
+      await expect(load(rogers, [watch, byKey('TO.W.0085')])).resolves.toEqual(['TO.W.0085']);
+    },
+  );
+
+  it('keeps an alert whose code says that it goes on, or that it ends at its end time', async () => {
+    for (const action of ['NEW', 'CON', 'EXT', 'EXA', 'EXB', 'EXP', 'COR', 'ROU']) {
+      const watch = structuredClone(byKey('TO.A.0734'));
+      watch.properties.urgency = 'Expected';
+      watch.properties.parameters.VTEC = [`/O.${action}.KTSA.TO.A.0734.000000T0000Z-261223T0800Z/`];
+      await expect(load(rogers, [watch])).resolves.toEqual(['TO.A.0734']);
+    }
+    // One without any code, as a few of them are.
+    const bare = structuredClone(byKey('TO.A.0734'));
+    delete bare.properties.parameters.VTEC;
+    expect(alertsFor(rogers, { features: [bare] }).alerts).toHaveLength(1);
+  });
+
+  it('does not sound for a watch that has been replaced', () => {
+    const replaced = structuredClone(byKey('TO.A.0734'));
+    replaced.properties.urgency = 'Past';
+    const announce = createWatcher();
+    expect(announce(alertsFor(rogers, { features: [replaced] }).alerts)).toEqual([]);
+    // The same watch while it stands is worth a tone.
+    expect(announce(alertsFor(rogers, { features: [byKey('TO.A.0734')] }).alerts)).toHaveLength(1);
+  });
+
   it('leaves out drills and tests of the alert system, which come down the same line', async () => {
     const drill = structuredClone(byKey('TO.W.0084'));
     drill.properties.status = 'Exercise';

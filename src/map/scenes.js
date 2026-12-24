@@ -86,7 +86,13 @@ function sceneSource(scene) {
   };
 }
 
-/** Resolves once a source has everything the screen needs, or after a while regardless. */
+/**
+ * Says whether a source got everything the screen needs. True once each square
+ * of it has either come or failed. False when that will not be seen here: the
+ * source or the map is gone, or the patience has run out.
+ *
+ * @param {number} [patience] how long to wait, in milliseconds. Infinity waits as long as it takes.
+ */
 export function whenLoaded(map, source, patience = 8000) {
   return new Promise((resolve) => {
     let timer = 0;
@@ -94,15 +100,20 @@ export function whenLoaded(map, source, patience = 8000) {
       clearTimeout(timer);
       map.off('sourcedata', check);
       map.off('idle', check);
+      map.off('remove', giveUp);
       resolve(loaded);
     };
+    const giveUp = () => finish(false);
     const check = () => {
       if (!map.getSource(source)) finish(false);
       else if (map.isSourceLoaded(source)) finish(true);
     };
-    timer = setTimeout(() => finish(false), patience);
+    // A timer that is given Infinity rings at once, so waiting without a limit sets none.
+    if (Number.isFinite(patience)) timer = setTimeout(giveUp, patience);
     map.on('sourcedata', check);
     map.on('idle', check);
+    // A map that has been taken away reports nothing more, and must not be drawn on.
+    map.on('remove', giveUp);
   });
 }
 
@@ -165,8 +176,13 @@ export function createSceneLayers(map, before) {
         );
         on.add(scene.id);
       }
-      await whenLoaded(map, scene.id);
-      if (current?.id !== scene.id) return;
+      // However long it takes. Until then the photo before stays up and the
+      // label says that this one is loading. Giving up after a while would put
+      // the new date on a picture that is not there. Squares that fail count
+      // as settled, and are reported as gaps.
+      const came = await whenLoaded(map, scene.id, Number.POSITIVE_INFINITY);
+      // The map may be gone by now, or another photo may have been asked for.
+      if (!came || current?.id !== scene.id) return;
       awaited = null;
       for (const id of recent.slice(1)) setVisible(id, false);
       for (const id of recent.splice(KEEP)) {

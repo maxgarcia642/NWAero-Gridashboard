@@ -2,9 +2,10 @@
  * Builds src/map/data/aerial-index.json: which USDA NAIP aerial photo covers
  * which part of Northwest Arkansas, for every year that has been flown.
  *
- * The app needs only file names and photo dates, and those never change once a
- * year is published, so they are listed here once instead of being looked up
- * by every visitor. Run it again when a new NAIP year comes out:
+ * The app needs only file names, photo dates and the name each photo has in the
+ * catalogue. Those never change once a year is published, so they are listed
+ * here once instead of being looked up by every visitor. Run it again when a
+ * new NAIP year comes out:
  *
  *   node scripts/build-aerial-index.mjs
  */
@@ -45,7 +46,7 @@ async function listYear(year) {
       const href = item.assets?.image?.href ?? '';
       // Photos along the state line are filed under Missouri and Oklahoma too.
       if (href.startsWith(FOLDER))
-        files.push({ path: href.slice(FOLDER.length), gsd: item.properties.gsd });
+        files.push({ id: item.id, path: href.slice(FOLDER.length), gsd: item.properties.gsd });
     }
     const next = page.links?.find((link) => link.rel === 'next');
     body = next?.body ? { ...body, ...next.body } : null;
@@ -63,19 +64,37 @@ for (const [year, files] of listed) {
   const groups = {};
   let folder = null;
   let res = null;
-  for (const { path } of files) {
+  let shortNames = null;
+  for (const { id, path } of files) {
     const match = NAME.exec(path);
     if (!match) throw new Error(`Unexpected file name: ${path}`);
-    const [, , dir, quad, quarter, size, suffix] = match;
+    const [, , dir, quad, quarter, size, fileDates] = match;
     folder ??= dir;
     res ??= size;
     if (dir !== folder || size !== res) throw new Error(`Mixed folders in ${year}: ${path}`);
-    groups[suffix] ??= [];
-    groups[suffix].push(`${quad}${quarter}`);
+    // The tile service knows a photo by its name in the catalogue. In some years
+    // that name has two dates, the flight and the day the file was made, while
+    // the file is named by the first alone. Photos are listed under the dates of
+    // the catalogue, and the year is marked when its files go by the short name.
+    const name = `ar_m_${quad}_${quarter}_15_${size}_`;
+    const dates = id.startsWith(name) ? id.slice(name.length) : '';
+    if (!/^\d{8}(?:_\d{8})?$/.test(dates) || !dates.startsWith(fileDates))
+      throw new Error(`Unexpected name in the catalogue: ${id} for ${path}`);
+    const short = dates !== fileDates;
+    shortNames ??= short;
+    if (short !== shortNames) throw new Error(`Mixed names in ${year}: ${id} for ${path}`);
+    groups[dates] ??= [];
+    groups[dates].push(`${quad}${quarter}`);
   }
-  for (const suffix of Object.keys(groups))
-    groups[suffix] = [...new Set(groups[suffix])].sort().join(' ');
-  years[year] = { folder, res, gsd: files[0].gsd, files: groups };
+  for (const dates of Object.keys(groups))
+    groups[dates] = [...new Set(groups[dates])].sort().join(' ');
+  years[year] = {
+    folder,
+    res,
+    gsd: files[0].gsd,
+    ...(shortNames ? { shortNames: true } : {}),
+    files: groups,
+  };
   console.log(
     `${year}: ${files.length} photos at ${files[0].gsd} m, ${Object.keys(groups).length} file dates`,
   );

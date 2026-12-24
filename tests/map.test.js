@@ -399,6 +399,19 @@ describe('warnings on the map', () => {
     expect(warningShapes([unmarked], label, STORM_NIGHT)).toHaveLength(1);
   });
 
+  it('are not drawn once the weather service has cancelled or replaced them', () => {
+    // It lists such a message until the old end time, marked as past or with a code that says so.
+    const cancelled = structuredClone(saved.features[1]);
+    cancelled.properties.urgency = 'Past';
+    const replaced = structuredClone(saved.features[1]);
+    replaced.properties.parameters.VTEC = ['/O.UPG.KTSA.TO.W.0085.261223T0505Z-261223T0545Z/'];
+    expect(warningShapes([cancelled, replaced], label, STORM_NIGHT)).toHaveLength(0);
+    // Its storm gets no line of travel either.
+    expect(motionShapes([cancelled, replaced], () => 'x', STORM_NIGHT)).toEqual([]);
+    expect(warningShapes([saved.features[1]], label, STORM_NIGHT)).toHaveLength(1);
+    expect(motionShapes([saved.features[1]], () => 'x', STORM_NIGHT)).toHaveLength(4);
+  });
+
   it('carry the office, the time and the weather service’s own page, for the popup and the list', () => {
     const warning = structuredClone(saved.features[1]);
     Object.assign(warning.properties, {
@@ -692,6 +705,37 @@ describe('aerial photos', () => {
     const ocean = { z: 16, x: 0, y: 0, size: 256 };
     await expect(aerialTile(years, 2025, ocean, signal, fromFiles)).resolves.toBeNull();
     expect(fromFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('give back the memory of the photos that did come when another one fails', async () => {
+    const { x, y } = lonLatToTile(springdale.lon, springdale.lat, 14);
+    const tile = { z: 14, x: Math.floor(x), y: Math.floor(y), size: 256 };
+    const photos = photosForTile(years, 2025, tile);
+    expect(photos).toHaveLength(4);
+    // The second photo fails. The third comes only after the tile has gone the other way.
+    let sendLate;
+    const late = new Promise((resolve) => {
+      sendLate = resolve;
+    });
+    stubNetwork([
+      [photos[1].id, () => new Response('', { status: 502 })],
+      [photos[2].id, () => late],
+      ['planetarycomputer', () => new Response('a picture')],
+    ]);
+    const pictures = [];
+    vi.stubGlobal('createImageBitmap', async () => {
+      const picture = { close: vi.fn() };
+      pictures.push(picture);
+      return picture;
+    });
+    const { signal } = new AbortController();
+    const fromFiles = vi.fn(async () => 'from the files');
+    await expect(aerialTile(years, 2025, tile, signal, fromFiles)).resolves.toBe('from the files');
+    sendLate(new Response('a picture'));
+    await vi.waitFor(() => {
+      expect(pictures).toHaveLength(3);
+      for (const picture of pictures) expect(picture.close).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('are not enlarged past what the camera saw', () => {
