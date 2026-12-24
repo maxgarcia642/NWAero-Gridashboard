@@ -142,15 +142,17 @@ tests/
 Each panel module exports `load*`, `render*`, and `render*Error`. Adding a data
 source means adding one file and one `scheduler.register()` call. If it comes
 from a new host, add the host to the `Content-Security-Policy` in `netlify.toml`
-and to the privacy note. Tests fail when a host the code uses is missing from
-the policy, or a host in the policy is missing from the note.
+and to the privacy note. A test reads every address under `src` and fails when
+its host is neither in the policy nor in that test's list of pages the site only
+links to. Another fails when a host in the policy is missing from the note.
 
 ### Why functions
 
 The weather service and every picture source allow browsers to call them
 directly. OpenAQ and EIA need secret keys, so those two go through a function.
 `/api/air` answers only for the four cities on the page, so nobody can use the
-key up by asking for other places.
+key up by asking for other places. `/api/grid` takes no parameters, for the same
+reason.
 
 Traffic is only a link because the Arkansas Department of Transportation's terms
 do not allow its feed to be copied without permission.
@@ -205,10 +207,11 @@ The Spanish was not yet checked by native speakers.
 
 ## Privacy
 
-No analytics, no tracking cookies, no ads, no fonts from other sites. The city,
-the language and the sound setting stay in the browser. [privacy.html](privacy.html)
-says in both languages what the page keeps and which organizations the browser
-talks to, and it can still be read offline.
+No analytics, no tracking cookies, no ads. The text of the page uses fonts that
+are already on the device; only the map downloads its lettering, from
+OpenFreeMap. The city, the language and the sound setting stay in the browser.
+[privacy.html](privacy.html) says in both languages what the page keeps and
+which organizations the browser talks to, and it can still be read offline.
 
 ## Known limits
 

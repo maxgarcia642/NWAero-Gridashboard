@@ -79,9 +79,11 @@ export function mountMap({ getCity, onAlert, ready }) {
       // Starting the map freezes the page for a moment. Until then it only downloads.
       const [{ createMapPanel }] = await Promise.all([import('../map/index.js'), ready]);
       const language = getLanguage();
-      panel = await createMapPanel({ city: getCity(), onAlert });
+      const city = getCity();
+      panel = await createMapPanel({ city, onAlert });
       // Whatever changed while the map was loading is applied now.
       panel.setAlerts(alerts);
+      if (getCity().id !== city.id) panel.setCity(getCity());
       if (getLanguage() !== language) await panel.setLanguage();
       return panel;
     } catch (error) {
@@ -137,10 +139,14 @@ export function mountMap({ getCity, onAlert, ready }) {
       panel?.refresh();
     },
     async focusAlert(id) {
-      // "Show on map" is somebody asking for the map.
-      if (instead === 'button') showLoading();
+      // This browser cannot draw the map, and asking once more does not change that.
+      const possible = instead !== 'map.unsupported';
+      // "Show on map" is somebody asking for the map: it counts as the button,
+      // and as "Try again" after a failure. The stand-in goes first either way,
+      // or the next redraw would put it back over a map that did load.
+      if (instead && possible) showLoading();
       stage.scrollIntoView({ block: 'center' });
-      return (await start())?.focusAlert(id) ?? false;
+      return possible ? ((await start())?.focusAlert(id) ?? false) : false;
     },
   };
 }

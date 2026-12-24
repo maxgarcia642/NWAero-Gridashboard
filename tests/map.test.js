@@ -17,7 +17,7 @@ import {
   readAerialIndex,
   serviceTileUrl,
 } from '../src/map/aerial.js';
-import { solidAtZoom, strengthAtZoom } from '../src/map/cloud-layer.js';
+import { createCloudLayer, solidAtZoom, strengthAtZoom } from '../src/map/cloud-layer.js';
 import {
   guessNasaTimes,
   isBlank,
@@ -286,6 +286,25 @@ describe('cloud pictures', () => {
   it('give way to the photos on the way down', () => {
     expect([6, 8.6, 12].map(solidAtZoom)).toEqual([1, 0, 0]);
     expect([6, 9, 12, 16].map(strengthAtZoom)).toEqual([1, 1, 0, 0]);
+  });
+
+  it('are let go once they have left the loop, also while they wait to be drawn', () => {
+    // With the clouds switched off the map never draws this layer, so they all wait.
+    const picture = () => ({ close: vi.fn() });
+    const [gone, kept, shown] = [picture(), picture(), picture()];
+    const layer = createCloudLayer();
+    layer.add(10, gone);
+    layer.add(20, kept);
+    layer.add(30, shown);
+    layer.show(30);
+    layer.keep([20]);
+    expect(gone.close).toHaveBeenCalledOnce();
+    expect(layer.has(10)).toBe(false);
+    expect(kept.close).not.toHaveBeenCalled();
+    expect(layer.has(20)).toBe(true);
+    // The picture on screen stays until another one takes its place.
+    expect(shown.close).not.toHaveBeenCalled();
+    expect(layer.has(30)).toBe(true);
   });
 });
 
@@ -578,6 +597,15 @@ describe('storm motion', () => {
     ).toBeGreaterThan(2);
     expect(motionShapes([line], () => 'x', STORM_NIGHT)).toHaveLength(8);
     expect(motionShapes(saved.features, () => 'x', STORM_NIGHT + 60 * MINUTE)).toHaveLength(0);
+  });
+
+  it('draws nothing for the storm of a drill, which the list leaves out as well', () => {
+    const drill = structuredClone(tornado);
+    drill.properties.status = 'Exercise';
+    expect(motionShapes([drill], () => 'x', STORM_NIGHT)).toEqual([]);
+    // A message that does not say what it is counts as real.
+    delete drill.properties.status;
+    expect(motionShapes([drill], () => 'x', STORM_NIGHT)).toHaveLength(4);
   });
 });
 

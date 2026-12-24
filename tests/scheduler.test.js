@@ -124,6 +124,21 @@ describe('Scheduler', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it('does not start a request over that is still on its way when the tab comes back', async () => {
+    const run = vi.fn(async () => ({}));
+    const { scheduler } = watch(run);
+    scheduler.start();
+    await settle();
+    // The second run is slow, and the reader looks away and back while it is out.
+    run.mockImplementation(() => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(run).toHaveBeenCalledTimes(2);
+    scheduler.setHidden(true);
+    scheduler.setHidden(false);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1][0].aborted).toBe(false);
+  });
+
   it('keeps asking for alerts while the tab is hidden', async () => {
     // v2 paused every feed, so a warning issued while you were in another tab made no sound.
     const run = vi.fn(async () => ({}));

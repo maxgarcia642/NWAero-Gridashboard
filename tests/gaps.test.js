@@ -100,6 +100,18 @@ describe('holes in the map', () => {
     expect(map.changes).toHaveLength(2);
   });
 
+  it('leaves a picture off that was switched off before the next frame came', () => {
+    // In a tab that is out of sight, that frame can be minutes away.
+    const isWanted = vi.fn(() => false);
+    map = fakeMap();
+    gaps = watchGaps(map, settled, isWanted);
+    lose(RADAR);
+    gaps.retry();
+    map.fire('render');
+    expect(isWanted).toHaveBeenCalledWith(RADAR);
+    expect(map.changes).toEqual([`${RADAR} none`]);
+  });
+
   it('counts as incomplete until the second answer is in', () => {
     const tile = lose(RADAR);
     gaps.retry();

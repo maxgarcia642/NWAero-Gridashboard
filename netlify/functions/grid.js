@@ -18,7 +18,14 @@ const EIA = 'https://api.eia.gov/v2/electricity/rto/region-data/data/';
 /** EIA writes hours in UTC as "2026-12-23T05", which a browser would take for local time. */
 const asTime = (period) => (/^\d{4}-\d\d-\d\dT\d\d$/.test(period) ? `${period}:00Z` : null);
 
-export default async function handler() {
+export default async function handler(request) {
+  // The page asks without parameters. Netlify keeps a copy of its own for each
+  // lat and lon in an address, so every new value would be one more request to
+  // EIA for the same 48 hours, and anybody could use the key up by counting.
+  if (request && new URL(request.url).search) {
+    return answer({ error: 'this address takes no parameters' }, { status: 400 });
+  }
+
   const key = process.env.EIA_API_KEY;
   // 503, so that whatever watches the site notices. The page reads the reason and
   // says what is missing instead of calling it an outage.

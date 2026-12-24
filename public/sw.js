@@ -47,12 +47,23 @@ async function dropOldCopies() {
   await Promise.all(old.map((name) => caches.delete(name)));
 }
 
+/** The same answer with all of its body here already, and no trace of how it came. */
+async function complete(response) {
+  const { status, statusText, headers } = response;
+  return new Response(await response.blob(), { status, statusText, headers });
+}
+
 async function openPage(request) {
   const saved = await caches.match('/', { cacheName: SHELL });
   const fresh = fetch(request);
   if (!saved) return fresh;
   const tooSlow = new Promise((resolve) => setTimeout(resolve, PAGE_TIMEOUT, saved));
-  const usable = fresh.then((response) => (response.status < 500 ? response : saved));
+  const usable = fresh.then((response) => {
+    if (response.status >= 500) return saved;
+    // The first lines of an answer can arrive at once and the rest never. Read
+    // to the end here, so a page that stalls halfway counts as too slow as well.
+    return response.ok && response.body ? complete(response) : response;
+  });
   return Promise.race([usable, tooSlow]).catch(() => saved);
 }
 
@@ -72,18 +83,17 @@ async function openBuiltFile(event) {
  * A browser will not open a page from a saved answer that reached the worker
  * by way of a redirect. The same answer without that mark is accepted.
  */
-async function withoutRedirect(response) {
-  if (!response?.redirected) return response;
-  const { status, statusText, headers } = response;
-  return new Response(await response.blob(), { status, statusText, headers });
-}
+const withoutRedirect = (response) => (response?.redirected ? complete(response) : response);
 
 async function openFixedFile(request, path) {
+  const saved = async () => withoutRedirect(await caches.match(path, { cacheName: SHELL }));
   try {
-    return await fetch(request);
+    const fresh = await fetch(request);
+    // A server in trouble answers too, and this build's own copy says more than its error.
+    return fresh.status < 500 ? fresh : ((await saved()) ?? fresh);
   } catch (error) {
-    const saved = await withoutRedirect(await caches.match(path, { cacheName: SHELL }));
-    if (saved) return saved;
+    const copy = await saved();
+    if (copy) return copy;
     throw error;
   }
 }

@@ -228,6 +228,7 @@ export default {
 
   'map.photoOf': 'Foto tomada el {date}, detalle de {detail}',
   'map.passOf': 'Imagen de satélite del {date}, detalle de {detail}',
+  'map.sceneLoading': 'Cargando esta imagen…',
   'map.photoGaps': 'las zonas grises no cargaron',
   'map.noPhoto': 'Aquí no hay foto de {year}',
   'map.zoomForPhotos': 'Acérquese para ver las fotos de {year}',

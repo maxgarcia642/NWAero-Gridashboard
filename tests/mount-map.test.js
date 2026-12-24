@@ -24,8 +24,16 @@ const mount = (options) =>
   mountMap({ getCity: () => ({ id: 'rog' }), onAlert: () => true, ...options });
 
 function panel() {
-  return { setAlerts: vi.fn(), setLanguage: vi.fn(), focusAlert: vi.fn(async () => true) };
+  return {
+    setAlerts: vi.fn(),
+    setCity: vi.fn(),
+    setLanguage: vi.fn(),
+    focusAlert: vi.fn(async () => true),
+  };
 }
+
+const noWebGL2 = () =>
+  Object.assign(new Error('WebGL2 is required'), { name: 'GPUInitializationError' });
 
 beforeEach(() => {
   openPage();
@@ -51,13 +59,31 @@ describe('mountMap', () => {
     await settled();
     expect(createMapPanel).toHaveBeenCalledOnce();
     expect(map.setAlerts).toHaveBeenCalledWith(ALERTS);
+    // The city is still the one the map was made for.
+    expect(map.setCity).not.toHaveBeenCalled();
     expect(withoutMap()).toBe(false);
   });
 
-  it('shows one still radar picture and the way to the alerts where the browser has no WebGL2', async () => {
-    createMapPanel.mockRejectedValue(
-      Object.assign(new Error('WebGL2 is required'), { name: 'GPUInitializationError' }),
+  it('moves to a city that was chosen while the map was on its way', async () => {
+    const map = panel();
+    let arrive;
+    createMapPanel.mockReturnValue(
+      new Promise((resolve) => {
+        arrive = () => resolve(map);
+      }),
     );
+    let city = { id: 'rog' };
+    mount({ getCity: () => city });
+    await settled();
+    expect(createMapPanel.mock.calls[0][0].city).toEqual({ id: 'rog' });
+    city = { id: 'fay' };
+    arrive();
+    await settled();
+    expect(map.setCity).toHaveBeenCalledWith({ id: 'fay' });
+  });
+
+  it('shows one still radar picture and the way to the alerts where the browser has no WebGL2', async () => {
+    createMapPanel.mockRejectedValue(noWebGL2());
     mount();
     await settled();
     expect(stage().textContent).toContain(en['map.unsupported']);
@@ -88,6 +114,34 @@ describe('mountMap', () => {
     expect(createMapPanel).toHaveBeenCalledTimes(2);
     expect(map.setAlerts).toHaveBeenCalledWith(ALERTS);
     expect(withoutMap()).toBe(false);
+  });
+
+  it('takes "Show on map" as another try, and leaves no stand-in behind when it works', async () => {
+    createMapPanel.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const map = panel();
+    createMapPanel.mockResolvedValueOnce(map);
+    Element.prototype.scrollIntoView ??= vi.fn();
+    const mounted = mount();
+    await settled();
+    expect(withoutMap()).toBe(true);
+    await expect(mounted.focusAlert('one')).resolves.toBe(true);
+    expect(map.focusAlert).toHaveBeenCalledWith('one');
+    expect(withoutMap()).toBe(false);
+    // A stand-in that is still thought to be up would be drawn again here, over the map.
+    mounted.setLanguage();
+    expect(stage().textContent).not.toContain(en['map.failed']);
+    expect(withoutMap()).toBe(false);
+  });
+
+  it('does not try again for "Show on map" where the browser has no WebGL2', async () => {
+    createMapPanel.mockRejectedValue(noWebGL2());
+    Element.prototype.scrollIntoView ??= vi.fn();
+    const mounted = mount();
+    await settled();
+    await expect(mounted.focusAlert('one')).resolves.toBe(false);
+    expect(createMapPanel).toHaveBeenCalledOnce();
+    expect(stage().textContent).toContain(en['map.unsupported']);
+    expect(withoutMap()).toBe(true);
   });
 
   it('says what went wrong in the language of the moment', async () => {

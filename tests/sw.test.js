@@ -162,12 +162,35 @@ describe('opening the page', () => {
     expect(await (await worker.open()).text()).toBe(PAGE);
   });
 
+  it('hands the new page over whole, with the headers it came with', async () => {
+    const headers = { 'Content-Security-Policy': "default-src 'self'" };
+    worker.network[`${SITE}/`] = new Response('newer page', { status: 200, headers });
+    const page = await worker.open();
+    expect(page.headers.get('Content-Security-Policy')).toBe("default-src 'self'");
+    expect(await page.text()).toBe('newer page');
+  });
+
   it('stops waiting for a slow network after four seconds', async () => {
     vi.useFakeTimers();
     worker.network[`${SITE}/`] = () => new Promise(() => {});
     const page = worker.open();
     await vi.advanceTimersByTimeAsync(4000);
     expect(await (await page).text()).toBe(PAGE);
+  });
+
+  it('stops waiting just the same for a page that starts to arrive and then stalls', async () => {
+    vi.useFakeTimers();
+    const firstLines = new TextEncoder().encode('<!doctype html>');
+    worker.network[`${SITE}/`] = () =>
+      new Response(new ReadableStream({ start: (stream) => stream.enqueue(firstLines) }));
+    const page = worker.open();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await (await page).text()).toBe(PAGE);
+  });
+
+  it('passes on an answer that is not a page, such as a redirect, as it came', async () => {
+    worker.network[`${SITE}/`] = new Response(null, { status: 304 });
+    expect((await worker.open()).status).toBe(304);
   });
 
   it('leaves other addresses alone, so a wrong one is not answered with the dashboard', async () => {
@@ -214,10 +237,17 @@ describe('the privacy note', () => {
     expect(await response.text()).toBe(PRIVACY);
   });
 
+  it('comes from the saved copy while the server is in trouble', async () => {
+    worker.network[NOTE] = new Response('Bad gateway', { status: 502 });
+    expect(await (await worker.open('/privacy.html')).text()).toBe(PRIVACY);
+  });
+
   it('is a failure when no copy was saved, and never the dashboard in its place', async () => {
     const other = startWorker();
     other.network = {};
     await expect(other.open('/privacy.html')).rejects.toThrow('Failed to fetch');
+    other.network = { default: new Response('Bad gateway', { status: 502 }) };
+    expect((await other.open('/privacy.html')).status).toBe(502);
   });
 });
 

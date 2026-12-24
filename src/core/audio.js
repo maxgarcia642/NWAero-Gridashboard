@@ -1,7 +1,7 @@
 /**
  * NWAero — alert tone.
  *
- * v1 hotlinked https://www.myinstants.com/media/sounds/quack_1.mp3 with
+ * v1 hotlinked a sound file on myinstants.com (quack_1.mp3) with
  * preload="auto" and crossorigin="anonymous". Three problems: it fetched
  * a third-party asset on every page load whether or not sound was ever
  * used; the crossorigin attribute made it fail outright unless that host

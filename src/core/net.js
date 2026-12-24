@@ -248,8 +248,10 @@ export class Scheduler {
       clearTimeout(task.timer);
       if (hidden) continue;
       const left = task.nextRun - Date.now();
-      if (left <= 0) this.#execute(name);
-      else this.#arm(name, left);
+      if (left > 0) this.#arm(name, left);
+      // A run under way has no new deadline yet. Starting over would throw
+      // away an answer that is already on its way.
+      else if (task.state !== 'loading') this.#execute(name);
     }
   }
 

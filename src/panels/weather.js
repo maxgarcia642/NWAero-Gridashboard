@@ -178,18 +178,48 @@ export function renderWeather(obs, failed = false) {
   showNotice(notice(obs));
 }
 
+/** Every number that a reading fills in, the dewpoint aside. */
+const NUMBERS = [
+  '#wxTemp',
+  '#wxWind',
+  '#wxGusts',
+  '#wxHumidity',
+  '#wxVisibility',
+  '#wxPressure',
+  '#wxWindDir',
+  '#wxDewDepression',
+];
+
+/** A dash for every number, and one line that says why there is no reading. */
+function showNoReading(key) {
+  for (const node of NUMBERS) setText(node, '—');
+  // Its colour and its hint belonged to the reading before.
+  const dew = setText('#wxDewpoint', '—');
+  dew.className = 'dewpoint-unknown';
+  dew.title = '';
+  setText('#wxApparent', '');
+  // The sky of that reading may have been left in English, and marked as English.
+  const sky = setText('#wxConditions', t(key));
+  sky.removeAttribute('lang');
+  // Named, so that the line follows a change of language for as long as it stands.
+  sky.dataset.i18n = key;
+  showNotice('');
+}
+
 export function renderWeatherError(_error, last) {
   if (last) {
     renderWeather(last, true);
     showNotice(t('weather.failedOld', { time: clockTimeAndDay(last.observedAt) }));
     return;
   }
-  for (const node of ['#wxTemp', '#wxDewpoint', '#wxWind', '#wxGusts', '#wxHumidity'])
-    setText(node, '—');
-  for (const node of ['#wxVisibility', '#wxPressure', '#wxWindDir', '#wxDewDepression'])
-    setText(node, '—');
-  setText('#wxApparent', '');
+  showNoReading('weather.failed');
   renderSource('#wxObservedAt', SOURCE(), null);
-  setText('#wxConditions', t('weather.failed'));
-  showNotice('');
+}
+
+/** The panel as the page starts out. A city that was just chosen starts from here too. */
+export function renderWeatherLoading() {
+  showNoReading('weather.loading');
+  const source = $('#wxObservedAt');
+  source.textContent = '';
+  source.classList.remove('is-old');
 }

@@ -150,6 +150,14 @@ export function renderAir(result, failed = false) {
   );
 }
 
+/** The panel as the page starts out. A city that was just chosen starts from here too. */
+export function renderAirLoading() {
+  replaceChildren(
+    '#airBody',
+    el('p', { class: 'panel-notice', dataset: { i18n: 'air.loading' }, text: t('air.loading') }),
+  );
+}
+
 export function renderAirError(_error, last) {
   if (!last) {
     replaceChildren('#airBody', emptyState('exclamation-triangle', t('air.failed'), true));

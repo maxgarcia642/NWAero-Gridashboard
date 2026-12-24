@@ -153,7 +153,10 @@ export function travel([lon, lat], heading, miles) {
  * Storms can turn, so this is a guide to direction and not a forecast.
  */
 export function motionShapes(features, labelFor, now = Date.now()) {
-  return (features ?? []).flatMap(({ properties: p }) => {
+  return (features ?? []).flatMap((feature) => {
+    // The storm of a drill is on no radar, so it gets no line either.
+    if (!isReal(feature)) return [];
+    const p = feature.properties;
     const motion = parseMotion(p?.parameters?.eventMotionDescription?.[0]);
     const end = endOf(p);
     if (!motion || motion.mph < 5 || (end !== null && end <= now)) return [];

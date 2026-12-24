@@ -222,6 +222,7 @@ export default {
 
   'map.photoOf': 'Photo taken {date}, detail {detail}',
   'map.passOf': 'Satellite picture {date}, detail {detail}',
+  'map.sceneLoading': 'Loading this picture…',
   'map.photoGaps': 'gray areas did not load',
   'map.noPhoto': 'No {year} photo here',
   'map.zoomForPhotos': 'Zoom in for the {year} photos',

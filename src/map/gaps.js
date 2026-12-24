@@ -13,8 +13,9 @@ const TRIES = 5;
 /**
  * @param {object} map
  * @param {() => void} onSettled called whenever everything has either arrived or failed
+ * @param {(layer: string) => boolean} [isWanted] whether a layer is switched on right now
  */
-export function watchGaps(map, onSettled) {
+export function watchGaps(map, onSettled, isWanted = () => true) {
   const failedTiles = new Map();
   const failedSources = new Set();
   const asking = new Set();
@@ -64,13 +65,20 @@ export function watchGaps(map, onSettled) {
     tries.set(source, (tries.get(source) ?? 0) + 1);
     // Out of sight for a single frame, the map lets go of the holes and keeps what did arrive.
     // Its own refreshTiles() would try to draw a square that has never had a picture, and stop.
-    const show = (visibility) => {
-      for (const id of layers) {
+    const show = (visibility, ids) => {
+      for (const id of ids) {
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
       }
     };
-    show('none');
-    map.once('render', () => show('visible'));
+    show('none', layers);
+    // The next frame can be a long time coming in a tab that is out of sight.
+    // A layer that was switched off in the meantime stays off.
+    map.once('render', () =>
+      show(
+        'visible',
+        layers.filter((id) => isWanted(id)),
+      ),
+    );
   }
 
   return {

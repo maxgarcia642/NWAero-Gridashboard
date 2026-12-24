@@ -62,7 +62,9 @@ forward into this version, together with the repairs it had planned for 2.1.
   the nearest one that is reporting takes over, and the panel says so.
 - Saved data shown while offline looked like new data. It now shows its age.
 - Offline mode could not install, because it asked for a file the build renames.
-- After changing city, a slow answer for the old city could replace the new one.
+- After changing city, a slow answer for the old city could replace the new one,
+  and the old city's weather and air numbers stayed up until the new ones came.
+  Both panels now say that they are loading.
 - The air-quality index stopped rising in very heavy smoke.
 - The air-quality panel could stay empty even with a key.
 - Without keys, two panels showed an error instead of what was missing.
@@ -79,11 +81,13 @@ forward into this version, together with the repairs it had planned for 2.1.
 - Every pull request runs the linter, the tests, the build and Lighthouse on GitHub.
 - Node 24 is the version everywhere: here, on GitHub and on Netlify.
 - Tests cover the panels, both functions, the service worker and the map's logic.
-- `/api/air` answers only for the four cities on the page. The functions for
-  traffic incidents and cameras are gone, so two remain.
-- Tests fail when the code uses a host that the Content-Security-Policy does not
-  allow, when the privacy page and the policy name different hosts, and when any
-  shipped file names the traffic feed.
+- `/api/air` answers only for the four cities on the page, and `/api/grid` takes
+  no parameters. The functions for traffic incidents and cameras are gone, so two
+  remain.
+- Tests fail when an address anywhere under `src` has a host that is neither
+  allowed by the Content-Security-Policy nor on the test's list of pages the
+  site only links to, when the privacy page and the policy name different hosts,
+  and when any shipped file names the traffic feed.
 - The build writes `/licenses.txt` with the licences of MapLibre GL JS and
   Bootstrap Icons.
 - `docs/adr` has six decision records. The two newest are for the map and its

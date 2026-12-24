@@ -55,19 +55,24 @@ const frames = (...minutesAgo) =>
 
 let map;
 let steps;
+let progress;
 let live;
 let list;
 let load;
 
+/** Long enough for everything that is not waiting on the network to have happened. */
+const aMoment = () => new Promise((resolve) => setTimeout(resolve));
+
 beforeEach(() => {
   map = fakeMap();
   steps = [];
+  progress = vi.fn();
   list = vi.spyOn(clouds, 'listCloudFrames').mockResolvedValue(frames(55, 45, 35));
   load = vi.spyOn(clouds, 'loadCloudFrame').mockImplementation(async () => ({ close() {} }));
   live = createLive(map, 'state-line', {
     onStep: (step) => steps.push(step),
     onPlaying: vi.fn(),
-    onProgress: vi.fn(),
+    onProgress: progress,
   });
   live.start();
 });
@@ -171,6 +176,30 @@ describe('the live view', () => {
     }
   });
 
+  it('shows radar alone on a step from before the first cloud picture', async () => {
+    stubNetwork([radarAt(NEWEST)]);
+    await live.refresh();
+    await live.prepare();
+    // Two hours back, and the oldest cloud picture is from 55 minutes ago.
+    live.player.seek(0);
+    expect(steps.at(-1)).toMatchObject({ radar: NEWEST - 120 * MINUTE, clouds: null });
+    live.player.seek(12);
+    expect(steps.at(-1)).toMatchObject({ radar: NEWEST, clouds: STORM_NIGHT - 35 * MINUTE });
+  });
+
+  it('keeps radar under a reader who has stopped on an earlier step when newer radar comes', async () => {
+    stubNetwork([radarAt(NEWEST)]);
+    await live.refresh();
+    await live.prepare();
+    live.player.seek(6);
+    // Every time of the loop moves on by five minutes with the newest one.
+    stubNetwork([radarAt(NEWEST + 5 * MINUTE)]);
+    await live.refresh();
+    expect(steps.at(-1)).toMatchObject({ index: 6, radar: NEWEST - 55 * MINUTE });
+    expect(map.radarOnScreen()).toEqual(['radar-202612230410']);
+    expect([...map.layers.keys()].filter((id) => id.startsWith('radar-'))).toHaveLength(13);
+  });
+
   it('gives no time for a layer that is switched off', async () => {
     stubNetwork([radarAt(NEWEST)]);
     await live.refresh();
@@ -180,6 +209,74 @@ describe('the live view', () => {
     live.setLayer('radar', true);
     live.setLayer('clouds', false);
     expect(steps.at(-1)).toMatchObject({ radar: NEWEST, clouds: null });
+  });
+
+  it('leaves off what the reader had switched off before the map was built again', async () => {
+    // A change of language builds the map anew, and this view with it.
+    const again = fakeMap();
+    const seen = [];
+    const rebuilt = createLive(again, 'state-line', {
+      onStep: (step) => seen.push(step),
+      onPlaying: vi.fn(),
+      onProgress: vi.fn(),
+      shown: { radar: false, clouds: true },
+    });
+    rebuilt.start();
+    stubNetwork([radarAt(NEWEST)]);
+    await rebuilt.refresh();
+    expect(again.radarOnScreen()).toEqual([]);
+    expect(seen.at(-1)).toMatchObject({ radar: null, clouds: STORM_NIGHT - 35 * MINUTE });
+    rebuilt.setLayer('radar', true);
+    expect(again.radarOnScreen()).toEqual(['radar-202612230505']);
+  });
+
+  it('says which of its layers are switched on, and nothing about the layers of others', async () => {
+    stubNetwork([radarAt(NEWEST)]);
+    await live.refresh();
+    expect(live.wants('radar-202612230505')).toBe(true);
+    expect(live.wants('aerial-2025')).toBeUndefined();
+    live.setLayer('radar', false);
+    expect(live.wants('radar-202612230505')).toBe(false);
+    live.setLayer('radar', true);
+    live.stop();
+    expect(live.wants('radar-202612230505')).toBe(false);
+  });
+
+  it('calls off what is on its way when the map is taken away, and reports nothing more', async () => {
+    stubNetwork([radarAt(NEWEST)]);
+    const close = vi.fn();
+    let arrive;
+    load.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          arrive = () => resolve({ close });
+        }),
+    );
+    const late = live.refresh();
+    await aMoment();
+    const reported = steps.length;
+    live.end();
+    // The picture was already being read. It is thrown away, not kept for a map that is gone.
+    arrive();
+    await expect(late).rejects.toMatchObject({ name: 'AbortError' });
+    expect(close).toHaveBeenCalledOnce();
+    expect(steps).toHaveLength(reported);
+  });
+
+  it('counts no more progress on a loop that was called off', async () => {
+    stubNetwork([radarAt(NEWEST)]);
+    await live.refresh();
+    // The radar of the loop takes its time, and the map is gone before it is here.
+    const waiting = [];
+    map.on = (_event, listener) => waiting.push(listener);
+    const loading = live.prepare();
+    await aMoment();
+    const reported = progress.mock.calls.length;
+    expect(reported).toBeGreaterThan(1);
+    live.end();
+    for (const listener of waiting) listener();
+    await expect(loading).rejects.toMatchObject({ name: 'AbortError' });
+    expect(progress).toHaveBeenCalledTimes(reported);
   });
 
   it('leaves the screen to the photos when it stops', async () => {
@@ -228,6 +325,25 @@ describe('dated photos', () => {
     expect(paint['raster-saturation']).toEqual(['step', ['zoom'], 0, sceneMinZoom(scene), -1]);
     scenes.hide();
     expect(paint).toMatchObject({ 'raster-saturation': 0, 'raster-brightness-max': 1 });
+  });
+
+  it('count as on their way until they have come, and say which of them is switched on', async () => {
+    const scenes = createSceneLayers(map, 'state-line');
+    const [older, newer] = [aerialScene(2023), aerialScene(2025)];
+    await scenes.show(older);
+    expect(scenes.loading).toBe(false);
+    const coming = scenes.show(newer);
+    // The photo of 2023 is still the one on screen, so a label for 2025 would be wrong.
+    expect(scenes.loading).toBe(true);
+    expect(scenes.wants(older.id)).toBe(true);
+    await coming;
+    expect(scenes.loading).toBe(false);
+    expect(scenes.wants(older.id)).toBe(false);
+    expect(scenes.wants(newer.id)).toBe(true);
+    expect(scenes.wants('radar-202612230505')).toBeUndefined();
+    scenes.hide();
+    expect(scenes.wants(newer.id)).toBe(false);
+    expect(scenes.loading).toBe(false);
   });
 });
 

@@ -14,7 +14,7 @@ import { Scheduler } from './core/net.js';
 import { mmss, readJSON, writeJSON } from './core/util.js';
 import { ago, clockWithSeconds } from './i18n/format.js';
 import { detectLanguage, setLanguage, t } from './i18n/index.js';
-import { loadAir, renderAir, renderAirError } from './panels/air.js';
+import { loadAir, renderAir, renderAirError, renderAirLoading } from './panels/air.js';
 import { eventName } from './panels/alert-names.js';
 import {
   alertsFor,
@@ -29,7 +29,13 @@ import {
 } from './panels/alerts.js';
 import { loadGrid, renderGrid, renderGridError } from './panels/grid.js';
 import { mountMap } from './panels/map.js';
-import { forecastPage, loadWeather, renderWeather, renderWeatherError } from './panels/weather.js';
+import {
+  forecastPage,
+  loadWeather,
+  renderWeather,
+  renderWeatherError,
+  renderWeatherLoading,
+} from './panels/weather.js';
 
 /** The longest the map waits for alerts and weather to go first. */
 const MAP_WAIT = 3000;
@@ -64,7 +70,12 @@ const FEEDS = {
       return list && alertsFor(app.city, list);
     },
     render: (data) => renderAlerts(data, alertOptions),
-    fail: (error, last) => renderAlertsError(error, last, alertOptions),
+    fail: (error, last) => {
+      renderAlertsError(error, last, alertOptions);
+      // A warning can end while the weather service cannot be reached. The list
+      // then drops it, and the tab and the red line must not go on showing it.
+      reportSeverity(alertsNow());
+    },
     after: ({ alerts }) => reportAlerts(alerts),
   },
   weather: {
@@ -184,17 +195,22 @@ function reportTitle() {
     : `${t('app.title')} — ${t('app.tagline')}`;
 }
 
+/** Marks the page while a severe warning covers the city, and names the worst one in the tab. */
+function reportSeverity(alerts) {
+  document.body.classList.toggle(
+    'has-severe',
+    alerts.some(({ here, severity }) => here && (severity === 'extreme' || severity === 'severe')),
+  );
+  reportTitle();
+}
+
 function reportAlerts(alerts) {
   const news = findNews(alerts);
   if (news.length) {
     setText('#alertAnnouncer', news.map((alert) => spoken(alert, app.city)).join('. '));
     if (app.soundEnabled) playAlert({ urgent: news.some(({ rank }) => rank < 2) });
   }
-  document.body.classList.toggle(
-    'has-severe',
-    alerts.some(({ here, severity }) => here && (severity === 'extreme' || severity === 'severe')),
-  );
-  reportTitle();
+  reportSeverity(alerts);
   app.map?.setAlerts(alerts);
 }
 
@@ -243,9 +259,13 @@ function changeCity(id) {
     draw(alerts);
     alerts.after(alerts.data);
   }
+  // Another city's numbers must not stay up while the new ones load, or if they fail to.
+  renderWeatherLoading();
+  renderAirLoading();
   for (const name of ['weather', 'air']) {
-    // Another city's numbers must not stay up if the new ones fail to load.
     FEEDS[name].data = null;
+    // Nor does its failure say anything about this one.
+    FEEDS[name].error = null;
     app.scheduler.refresh(name);
   }
   app.map?.setCity(app.city);

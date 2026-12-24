@@ -6,11 +6,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cityById } from '../src/core/config.js';
 import en from '../src/i18n/en.js';
+import es from '../src/i18n/es.js';
 import { setLanguage } from '../src/i18n/index.js';
-import { loadAir, renderAir, renderAirError } from '../src/panels/air.js';
+import { loadAir, renderAir, renderAirError, renderAirLoading } from '../src/panels/air.js';
 import { loadGrid, renderGrid, renderGridError } from '../src/panels/grid.js';
 import { axisTicks, hourMarks } from '../src/panels/grid-chart.js';
-import { loadWeather, renderWeather, renderWeatherError } from '../src/panels/weather.js';
+import {
+  loadWeather,
+  renderWeather,
+  renderWeatherError,
+  renderWeatherLoading,
+} from '../src/panels/weather.js';
 import { openPage, STORM_NIGHT, stubNetwork } from './helpers.js';
 
 const springdale = cityById('spr');
@@ -133,6 +139,45 @@ describe('weather', () => {
     expect(text('#wxConditions')).toBe('Lluvia ligera y niebla o neblina');
     expect(text('#wxWindDir')).toBe('OSO');
   });
+
+  it('does not read a Spanish line out as English after a sky it could not translate', async () => {
+    const sky = () => document.querySelector('#wxConditions');
+    setLanguage('es');
+    stubNetwork([station('KASG', report(20)), silent]);
+    const reading = await loadWeather(springdale);
+    renderWeather({ ...reading, conditions: 'Volcanic Ash' });
+    expect(text('#wxConditions')).toBe('Volcanic Ash');
+    expect(sky().lang).toBe('en');
+
+    renderWeatherError(null, null);
+    expect(text('#wxConditions')).toBe(es['weather.failed']);
+    expect(sky().hasAttribute('lang')).toBe(false);
+    // The colour and the hint of the dewpoint went with the reading, too.
+    expect(document.querySelector('#wxDewpoint').className).toBe('dewpoint-unknown');
+    expect(document.querySelector('#wxDewpoint').title).toBe('');
+    // And the line keeps up with the language for as long as it stands there.
+    setLanguage('en');
+    expect(text('#wxConditions')).toBe(en['weather.failed']);
+  });
+
+  it('goes back to how the page starts out when another city is chosen', async () => {
+    stubNetwork([station('KASG', report(300)), silent]);
+    renderWeather(await loadWeather(springdale));
+    expect(isAmber('#wxObservedAt')).toBe(true);
+    expect(document.querySelector('#wxNotice').hidden).toBe(false);
+
+    renderWeatherLoading();
+    for (const number of ['#wxTemp', '#wxDewpoint', '#wxWind', '#wxHumidity', '#wxPressure']) {
+      expect(text(number)).toBe('—');
+    }
+    expect(text('#wxConditions')).toBe(en['weather.loading']);
+    expect(text('#wxApparent')).toBe('');
+    expect(text('#wxObservedAt')).toBe('');
+    expect(isAmber('#wxObservedAt')).toBe(false);
+    expect(document.querySelector('#wxNotice').hidden).toBe(true);
+    setLanguage('es');
+    expect(text('#wxConditions')).toBe(es['weather.loading']);
+  });
 });
 
 /* ---------------------------------------------------------------- */
@@ -238,6 +283,20 @@ describe('air quality', () => {
     renderAirError(null, null);
     expect(text('#airBody')).toContain('does not mean the air is clean');
   });
+
+  it('goes back to how the page starts out when another city is chosen', async () => {
+    const start = document.querySelector('#airBody').innerHTML.trim();
+    stubNetwork([
+      ['/api/air', { measurements: [] }],
+      ['open-meteo', model],
+    ]);
+    renderAir(await loadAir(springdale));
+    expect(text('#airBody')).not.toBe(en['air.loading']);
+    renderAirLoading();
+    expect(document.querySelector('#airBody').innerHTML.trim()).toBe(start);
+    setLanguage('es');
+    expect(text('#airBody')).toBe(es['air.loading']);
+  });
 });
 
 /* ---------------------------------------------------------------- */
@@ -305,6 +364,26 @@ describe('grid demand', () => {
     const rows = [...document.querySelectorAll('.grid-table tbody tr')];
     expect(rows).toHaveLength(48);
     expect(rows[1].textContent).toBe('Tue 9 PM31.2');
+  });
+
+  it('reads out the hour under the pointer, also next to hours that nobody reported', async () => {
+    // Two days of hours, of which the twelve before the newest six are missing.
+    const series = hours(48).filter((_, i) => i < 6 || i >= 18);
+    stubNetwork([['/api/grid', { series }]]);
+    renderGrid(await loadGrid());
+    const chart = document.querySelector('.grid-chart');
+    // 340 wide, with 30 to the left of the line and 10 to its right.
+    chart.getBoundingClientRect = () => ({ left: 0, width: 340 });
+    const pointAt = (part) => {
+      const event = new Event('pointermove');
+      event.clientX = 30 + part * 300;
+      chart.dispatchEvent(event);
+      return chart.getAttribute('aria-valuetext');
+    };
+    // The line is drawn by time: three hours from its end is three hours ago.
+    expect(pointAt(44 / 47)).toBe('Tue 7 PM, 33.4 GW');
+    expect(pointAt(1)).toBe('Tue 10 PM, 30.0 GW');
+    expect(pointAt(0)).toMatch(/^Sun 11 PM, /);
   });
 
   it('keeps the last chart up when an update fails', async () => {

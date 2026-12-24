@@ -343,6 +343,25 @@ describe('SharedCache', () => {
     expect(job.load).toHaveBeenCalledTimes(1);
   });
 
+  it('does not count a download that still arrives after everyone has left', async () => {
+    // Not every download can be stopped once it is under way.
+    const cache = new SharedCache(1000);
+    let arrive;
+    const load = () =>
+      new Promise((resolve) => {
+        arrive = resolve;
+      });
+    const tile = new AbortController();
+    const waiting = cache.get('a', load, tile.signal);
+    tile.abort();
+    await expect(waiting).rejects.toThrow();
+    arrive(new Uint8Array(10));
+    await Promise.resolve();
+    expect(cache.size).toBe(0);
+    // Counted without an entry, these bytes would never be taken off again.
+    expect(cache.bytes).toBe(0);
+  });
+
   it('tries again after a failure', async () => {
     const cache = new SharedCache(1000);
     const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue('fine');

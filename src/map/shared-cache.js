@@ -60,6 +60,9 @@ export class SharedCache {
     entry.promise = load(controller.signal).then(
       (value) => {
         entry.settled = true;
+        // Everyone who waited may have left, and the entry with them. Its bytes
+        // would then be counted and never taken off again.
+        if (this.#entries.get(key) !== entry) return value;
         entry.bytes = value?.byteLength ?? 0;
         this.#bytes += entry.bytes;
         this.#trim();

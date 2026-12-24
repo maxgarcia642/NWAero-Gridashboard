@@ -224,6 +224,13 @@ export function createCloudLayer(id = 'clouds') {
         gl.deleteTexture(texture);
         textures.delete(time);
       }
+      // While the clouds are switched off the map never draws this layer, so
+      // pictures that came in the meantime are still waiting here.
+      for (const [time, bitmap] of arriving) {
+        if (wanted.has(time) || time === to) continue;
+        bitmap.close();
+        arriving.delete(time);
+      }
     },
 
     /** Shows a frame, blending from the previous one over `length` milliseconds. */

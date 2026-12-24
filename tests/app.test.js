@@ -199,6 +199,56 @@ describe('switching city', () => {
     await wait(8000);
     expect(firstGroup()).toBe('Rogers area');
   });
+
+  it('takes the numbers of the city before down at once, whatever becomes of the new ones', async () => {
+    const text = (selector) => document.querySelector(selector).textContent;
+    const reading = {
+      timestamp: new Date(STORM_NIGHT - 20 * 60_000).toISOString(),
+      textDescription: 'Light Rain',
+      temperature: { value: 12 },
+      dewpoint: { value: 11 },
+    };
+    const model = { current: { time: STORM_NIGHT / 1000, us_aqi: 30, pm2_5: 1.7, ozone: 66 } };
+    const never = () => new Promise(() => {});
+    const source = { air: () => model };
+    await open(saved, noKey, [
+      ['/stations/KASG/', { features: [{ properties: reading }] }],
+      ['/stations/KROG/', never],
+      ['open-meteo', () => source.air()],
+    ]);
+    expect(text('#wxTemp')).toBe('54');
+    expect(text('#wxObservedAt')).toContain('Springdale Municipal Airport');
+    expect(text('#airBody .air-source')).toMatch(/^Model estimate for Springdale/);
+
+    // The airport at Rogers is slow to answer, and so is the model from here on.
+    source.air = never;
+    pick('#citySelect', 'rog');
+    expect(text('#wxTemp')).toBe('—');
+    expect(text('#wxDewpoint')).toBe('—');
+    expect(text('#wxConditions')).toBe(en['weather.loading']);
+    expect(text('#wxObservedAt')).toBe('');
+    expect(text('#airBody')).toBe(en['air.loading']);
+    pick('#langSelect', 'es');
+    expect(text('#wxConditions')).toBe(es['weather.loading']);
+    expect(text('#airBody')).toBe(es['air.loading']);
+  });
+
+  it('does not show the reading of the city before as the old one of a city that fails', async () => {
+    const text = (selector) => document.querySelector(selector).textContent;
+    const reading = {
+      timestamp: new Date(STORM_NIGHT - 20 * 60_000).toISOString(),
+      temperature: { value: 12 },
+    };
+    const source = { weather: { features: [{ properties: reading }] } };
+    await open(saved, noKey, [['/stations/', () => source.weather]]);
+    expect(text('#wxTemp')).toBe('54');
+    source.weather = OUTAGE;
+    pick('#citySelect', 'rog');
+    await wait(1000);
+    expect(text('#wxTemp')).toBe('—');
+    expect(text('#wxConditions')).toBe(en['weather.failed']);
+    expect(document.querySelector('#wxNotice').hidden).toBe(true);
+  });
 });
 
 describe('an old list', () => {
@@ -219,5 +269,23 @@ describe('an old list', () => {
     await wait(15_000);
     pick('#langSelect', 'es');
     expect(problem()).toContain('No se pudieron actualizar las alertas.');
+  });
+
+  it('lets go of a warning that ended while the weather service could not be reached', async () => {
+    const isRed = () => document.body.classList.contains('has-severe');
+    // Without the watch, which is in force until 2 AM and would keep the page red.
+    const warnings = saved.features.filter(
+      ({ properties }) => properties.event !== 'Tornado Watch',
+    );
+    const source = await open({ ...saved, features: warnings });
+    expect(document.title).toBe('⚠ Tornado Warning: Springdale');
+    expect(isRed()).toBe(true);
+
+    // The last warning for Springdale ends at 11:30 PM. Every try after that fails as well.
+    source.alerts = OUTAGE;
+    await wait(30 * 60_000);
+    expect(problem()).toContain('Alerts could not be updated.');
+    expect(document.title).toBe(`${en['app.title']} — ${en['app.tagline']}`);
+    expect(isRed()).toBe(false);
   });
 });

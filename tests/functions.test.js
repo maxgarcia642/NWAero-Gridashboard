@@ -161,6 +161,26 @@ describe('/api/grid', () => {
     expect(gridConfig.path).toBe(CONFIG.PROXY_GRID);
   });
 
+  it('answers the address as the page asks it', async () => {
+    const requests = stubNetwork([['api.eia.gov', rows([])]]);
+    const response = await grid(new Request(`https://site.test${CONFIG.PROXY_GRID}`));
+    expect(response.status).toBe(200);
+    expect(requests).toHaveLength(1);
+  });
+
+  // Netlify keeps one copy per lat and lon, and this answer is the same for all of them.
+  it.each(['lat=1', 'lat=36.1867&lon=-94.1288', 'hours=96'])(
+    'takes no parameters, and refuses "%s" without spending a request on it',
+    async (query) => {
+      const requests = stubNetwork([['api.eia.gov', rows([])]]);
+      const response = await grid(new Request(`https://site.test/api/grid?${query}`));
+      expect(response.status).toBe(400);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(response.headers.has('Netlify-CDN-Cache-Control')).toBe(false);
+      expect(requests).toHaveLength(0);
+    },
+  );
+
   it('says that a key is missing instead of failing', async () => {
     vi.stubEnv('EIA_API_KEY', '');
     const requests = stubNetwork([]);
@@ -292,15 +312,32 @@ describe('the headers in netlify.toml', () => {
     }
   });
 
+  /** Pages the site only links to. A reader opens them; the page itself asks them for nothing. */
+  const LINKED_ONLY = [
+    'https://creativecommons.org',
+    'https://forecast.weather.gov',
+    'https://open-meteo.com',
+    'https://openaq.org',
+    'https://www.airnow.gov',
+    'https://www.eia.gov',
+    'https://www.weather.gov',
+  ];
+
   it('let the page reach every source it uses', () => {
     // A source that is missing here works on localhost and fails once deployed.
-    const mapFiles = readdirSync(resolve(import.meta.dirname, '../src/map'), { recursive: true })
+    const files = readdirSync(resolve(import.meta.dirname, '../src'), { recursive: true })
       .filter((name) => /\.js(on)?$/.test(name))
-      .map((name) => projectFile(`src/map/${name}`));
-    const addresses = `${mapFiles.join()}${JSON.stringify(CONFIG)}`;
-    const hosts = new Set(addresses.match(/https:\/\/[\w.-]+/g));
-    expect(hosts.size).toBeGreaterThan(8);
+      .map((name) => projectFile(`src/${name}`));
+    const hosts = new Set(files.join().match(/https:\/\/[\w.-]+/g));
+    expect(hosts.size).toBeGreaterThan(15);
     const allowed = [...policy['connect-src'], ...policy['img-src']];
-    expect([...hosts].filter((host) => !allowed.includes(host))).toEqual([]);
+    // A host that is new here is a source, which the policy has to allow, or a
+    // page behind a link, which belongs in the list above. The code cannot tell.
+    const unknown = [...hosts].filter(
+      (host) => !allowed.includes(host) && !LINKED_ONLY.includes(host),
+    );
+    expect(unknown).toEqual([]);
+    // The list holds no source, and nothing that has since left the code.
+    expect(LINKED_ONLY.filter((host) => allowed.includes(host) || !hosts.has(host))).toEqual([]);
   });
 });

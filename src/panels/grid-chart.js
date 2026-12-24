@@ -137,11 +137,22 @@ export function demandChart(series) {
     describe();
   }
 
+  /** The reading closest to a time. */
+  const nearest = (time) =>
+    series.reduce(
+      (best, reading, i) =>
+        Math.abs(reading.time - time) < Math.abs(series[best].time - time) ? i : best,
+      0,
+    );
+
   const follow = (event) => {
     const box = host.getBoundingClientRect();
     const part =
       (event.clientX - box.left - MARGIN.left) / (box.width - MARGIN.left - MARGIN.right);
-    point(Math.round(part * (series.length - 1)));
+    // The line is drawn by time, and an hour that nobody reported leaves a gap
+    // in the list. So the pointer picks by time too, not by place in the list.
+    const [first, last] = [series[0].time, series.at(-1).time];
+    point(nearest(first + part * (last - first)));
   };
   host.addEventListener('pointermove', follow);
   host.addEventListener('pointerdown', follow);

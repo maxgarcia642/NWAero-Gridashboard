@@ -194,10 +194,14 @@ export async function createMapPanel({ city, onAlert }) {
     const camera = state.cameras[state.mode] ?? VIEWS.region;
     const map = createMap(lower, { ...camera, cooperativeGestures: true });
     const work = new AbortController();
-    const gaps = watchGaps(map, () => {
-      setBusy(false);
-      describe();
-    });
+    const gaps = watchGaps(
+      map,
+      () => {
+        setBusy(false);
+        describe();
+      },
+      (id) => switchedOn(id) ?? ui?.live?.wants(id) ?? ui?.scenes?.wants(id) ?? true,
+    );
     ui = {
       map,
       gaps,
@@ -246,14 +250,22 @@ export async function createMapPanel({ city, onAlert }) {
     await styleReady(map);
     if (work.signal.aborted) return;
     ui.scenes = createSceneLayers(map, IMAGERY_TOP);
+    // A map that has been replaced can still have answers on their way. They
+    // belong to nobody, and must not be written over those of the new map.
+    const mine =
+      (report) =>
+      (...values) => {
+        if (ui?.map === map) report(...values);
+      };
     ui.live = createLive(map, IMAGERY_TOP, {
-      onStep: (step) => {
+      shown: state.layers,
+      onStep: mine((step) => {
         state.step = step;
         describe();
         syncTimeline();
-      },
-      onPlaying: syncPlayButton,
-      onProgress: (done, total) => syncPlayButton(ui.live.player.playing, done, total),
+      }),
+      onPlaying: mine(syncPlayButton),
+      onProgress: mine((done, total) => syncPlayButton(ui.live.player.playing, done, total)),
     });
     map.getSource('city').setData(cityPoint());
     bindWarningClicks(map);
@@ -266,7 +278,7 @@ export async function createMapPanel({ city, onAlert }) {
     if (!ui) return;
     leaveCompare();
     ui.work.abort();
-    ui.live?.player.pause();
+    ui.live?.end();
     ui.map.remove();
     ui = null;
     stage.replaceChildren();
@@ -319,7 +331,7 @@ export async function createMapPanel({ city, onAlert }) {
       live.start();
       refreshLive();
     } else if (mode === 'photos') {
-      scenes.show(state.scene);
+      scenes.show(state.scene).then(describe);
       findNewestPass();
     } else {
       await enterCompare();
@@ -327,14 +339,18 @@ export async function createMapPanel({ city, onAlert }) {
     describe();
   }
 
+  /** Whether the reader's switches leave a layer of names or warnings on. Null for any other layer. */
+  const switchedOn = (id) =>
+    isNameLayer(id)
+      ? state.layers.names
+      : isWarningLayer(id)
+        ? state.mode === 'live' && state.layers.warnings
+        : null;
+
   function showLayers() {
     for (const map of [ui.map, ui.upper?.map].filter(Boolean)) {
       for (const { id } of map.getStyle().layers) {
-        const on = isNameLayer(id)
-          ? state.layers.names
-          : isWarningLayer(id)
-            ? state.mode === 'live' && state.layers.warnings
-            : null;
+        const on = switchedOn(id);
         if (on !== null) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       }
     }
@@ -390,7 +406,8 @@ export async function createMapPanel({ city, onAlert }) {
       await live.prepare();
       if (state.mode === 'live' && ui?.live === live) live.player.play();
     } catch {
-      syncPlayButton(false);
+      // The map may have been built again meanwhile, and its button with it.
+      if (ui?.live === live) syncPlayButton(false);
     } finally {
       state.preparing = false;
     }
@@ -597,6 +614,8 @@ export async function createMapPanel({ city, onAlert }) {
     const shown = ui.scenes.show(scene);
     describe();
     await shown;
+    // Until here the label said that the picture was on its way.
+    describe();
   }
 
   /** Turns a menu value such as "aerial-2010" or "day-2024-05-10" into a scene. */
@@ -617,7 +636,7 @@ export async function createMapPanel({ city, onAlert }) {
     const upper = {
       map,
       container,
-      gaps: watchGaps(map, describe),
+      gaps: watchGaps(map, describe, (id) => switchedOn(id) ?? upper.scenes?.wants(id) ?? true),
       unlink: linkMaps(ui.map, map),
       swipe: null,
       scenes: null,
@@ -665,10 +684,11 @@ export async function createMapPanel({ city, onAlert }) {
       state.compareFailed = false;
       upper.left = left;
       upper.right = right;
-      scenes.show(left);
-      upper.scenes.show(right);
+      scenes.show(left).then(describe);
+      upper.scenes.show(right).then(describe);
     } catch {
-      if (ui?.upper !== upper) return;
+      // A search that fails late must not call a newer choice failed.
+      if (ui?.upper !== upper || state.from !== from || state.to !== to) return;
       state.compareFailed = true;
     }
     describe();
@@ -701,18 +721,18 @@ export async function createMapPanel({ city, onAlert }) {
 
   function describe() {
     if (!ui) return;
-    const { chip, chipTo, gaps, upper } = ui;
+    const { chip, chipTo, upper } = ui;
     chip.classList.remove('is-past', 'is-problem');
     if (state.mode === 'live') {
       describeLive(chip);
     } else if (state.mode === 'photos') {
-      describeScene(chip, state.scene, gaps);
+      describeScene(chip, state.scene, ui);
     } else if (state.compareFailed) {
       write(chip, [], [t('map.compareFailed')]);
       write(chipTo, []);
     } else {
-      describeScene(chip, upper?.left, gaps);
-      describeScene(chipTo, upper?.right, upper?.gaps);
+      describeScene(chip, upper?.left, ui);
+      describeScene(chipTo, upper?.right, upper);
     }
   }
 
@@ -723,8 +743,16 @@ export async function createMapPanel({ city, onAlert }) {
     chip.hidden = !chip.textContent;
   }
 
-  function describeScene(chip, scene, gaps) {
-    const holes = scene && gaps?.has(scene.id);
+  /** @param {{ gaps?: object, scenes?: object }} [side] the map that draws this scene */
+  function describeScene(chip, scene, side) {
+    // The picture before stays up until the one that was asked for has come,
+    // and must not be given its date meanwhile.
+    const coming = scene && side?.scenes?.loading && ui.map.getZoom() >= sceneMinZoom(scene);
+    if (coming) {
+      write(chip, [t('map.sceneLoading')]);
+      return;
+    }
+    const holes = scene && side?.gaps?.has(scene.id);
     write(chip, [sceneText(scene)], [holes && t('map.photoGaps')]);
   }
 

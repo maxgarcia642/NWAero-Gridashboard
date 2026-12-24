@@ -39,13 +39,15 @@ export async function inBatches(items, size, job) {
 /**
  * @param {object} map
  * @param {string} before the layer that live pictures stay underneath
- * @param {{ onStep: Function, onPlaying: Function, onProgress: Function }} events
+ * @param {{ onStep: Function, onPlaying: Function, onProgress: Function, shown?: object }} events
+ *   shown: which of radar and clouds the reader has switched on. Both, if it is left out.
  */
-export function createLive(map, before, { onStep, onPlaying, onProgress }) {
+export function createLive(map, before, { onStep, onPlaying, onProgress, shown = {} }) {
   const clouds = createCloudLayer();
   map.addLayer(clouds, before);
 
-  const visible = { radar: true, clouds: true };
+  // A map that is built again, for a new language, keeps what was switched off.
+  const visible = { radar: shown.radar ?? true, clouds: shown.clouds ?? true };
   const radarLayers = new Map();
   const blankFrames = new Set();
   const failedFrames = new Set();
@@ -70,14 +72,15 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
       const on = active && visible.radar && time === step.radar;
       map.setPaintProperty(id, 'raster-opacity', on ? RADAR_OPACITY : 0);
     }
-    if (step.cloud !== null && clouds.has(step.cloud)) {
-      clouds.show(step.cloud, playing ? STEP_TIME * 0.8 : 0);
-    }
+    // A step from before the first cloud picture has radar alone. The picture
+    // of a later hour must not stay up over it.
+    if (step.cloud === null) clouds.show(null);
+    else if (clouds.has(step.cloud)) clouds.show(step.cloud, playing ? STEP_TIME * 0.8 : 0);
     // Only ever report what is really on screen, not what the step asked for.
     onStep({
       index,
       count: timeline.length,
-      radar: visible.radar ? step.radar : null,
+      radar: visible.radar && radarLayers.has(step.radar) ? step.radar : null,
       clouds: visible.clouds ? clouds.shown : null,
       isNewest: index === timeline.length - 1,
     });
@@ -129,6 +132,9 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
     if (clouds.has(time) || blankFrames.has(time)) return clouds.has(time);
     try {
       const bitmap = await loadCloudFrame(url, signal);
+      // Called off while the picture was being read: nobody is left to draw it.
+      if (signal.aborted) bitmap?.close();
+      signal.throwIfAborted();
       failedFrames.delete(time);
       if (bitmap) clouds.add(time, bitmap);
       else blankFrames.add(time);
@@ -139,6 +145,9 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
       return false;
     }
   }
+
+  /** Whether any cloud picture of the current list has arrived. */
+  const haveClouds = () => cloudFrames.some(({ time }) => clouds.has(time));
 
   function rebuild() {
     // A picture that is missing gives way to the one before it, not to an empty sky.
@@ -157,6 +166,8 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
     const total = radar.length + cloudFrames.length;
     let done = 0;
     const tick = () => {
+      // Radar that was asked for still arrives after the loop was called off.
+      if (signal.aborted) return;
       done += 1;
       onProgress(done, total);
     };
@@ -170,6 +181,7 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
       }),
       ...radar.map((time) => whenLoaded(map, radarLayers.get(time)).then(tick)),
     ]);
+    signal.throwIfAborted();
     onProgress(total, total);
   }
 
@@ -200,6 +212,9 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
         if (timeline.length) await whenLoaded(map, newest);
       }
       signal.throwIfAborted();
+      // Every time of the loop moves on with the newest one. A reader who has
+      // stopped on an earlier step needs its new radar before the old one goes.
+      if (wantLoop) for (const time of radar) addRadar(time);
       rebuild();
       dropRadar(new Set(wantLoop ? radar : radar.slice(-1)));
 
@@ -211,14 +226,14 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
       }
       rebuild();
       // The list of cloud pictures can be a guess, so only a picture that came counts.
-      if (!radar.length && clouds.shown === null) {
+      if (!radar.length && !haveClouds()) {
         throw radarNews.reason ?? new Error('No live pictures');
       }
       if (wantLoop) await loadLoop(signal);
       const fresh = radarNews.status === 'fulfilled';
       return {
         radar: fresh,
-        clouds: clouds.shown !== null,
+        clouds: haveClouds(),
         incomplete: fresh && radarNews.value.incomplete,
       };
     },
@@ -259,6 +274,18 @@ export function createLive(map, before, { onStep, onPlaying, onProgress }) {
       player.pause();
       active = false;
       live.apply();
+    },
+
+    /** Calls off whatever is still on its way. The map is about to be removed. */
+    end() {
+      work.abort();
+      player.pause();
+    },
+
+    /** Whether a radar layer is switched on. Undefined for a layer that is not one of these. */
+    wants(id) {
+      for (const layer of radarLayers.values()) if (layer === id) return active && visible.radar;
+      return undefined;
     },
   };
   return live;

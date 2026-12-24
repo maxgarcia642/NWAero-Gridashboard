@@ -124,18 +124,29 @@ const KEEP = 3;
 export function createSceneLayers(map, before) {
   let current = null;
   let recent = [];
+  /** The scene that was asked for and has not come yet. The one before it is still up. */
+  let awaited = null;
+  /** The layers switched on here. The map may hide one for a moment to fetch what is missing. */
+  const on = new Set();
 
-  const setVisible = (id, on) => {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  const setVisible = (id, visible) => {
+    if (visible) on.add(id);
+    else on.delete(id);
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   };
 
   const layers = {
     get current() {
       return current;
     },
+    /** True while the picture on screen is still the one from before. */
+    get loading() {
+      return awaited !== null;
+    },
     async show(scene) {
       if (current?.id === scene.id) return;
       current = scene;
+      awaited = scene.id;
       recent = [scene.id, ...recent.filter((id) => id !== scene.id)];
       grayGround(map, sceneMinZoom(scene));
       if (map.getLayer(scene.id)) {
@@ -152,9 +163,11 @@ export function createSceneLayers(map, before) {
           },
           before,
         );
+        on.add(scene.id);
       }
       await whenLoaded(map, scene.id);
       if (current?.id !== scene.id) return;
+      awaited = null;
       for (const id of recent.slice(1)) setVisible(id, false);
       for (const id of recent.splice(KEEP)) {
         map.removeLayer(id);
@@ -163,9 +176,12 @@ export function createSceneLayers(map, before) {
     },
     hide() {
       current = null;
+      awaited = null;
       grayGround(map, null);
       for (const id of recent) setVisible(id, false);
     },
+    /** Whether one of these layers is switched on. Undefined for a layer that is not one of them. */
+    wants: (id) => (recent.includes(id) ? on.has(id) : undefined),
   };
   return layers;
 }
