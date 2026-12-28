@@ -165,6 +165,16 @@ describe('the alert list', () => {
     expect(keys([upgrade])).toEqual(['KTSA.TO.W.0085']);
     upgrade.properties.parameters.VTEC.reverse();
     expect(keys([upgrade, byKey('SV.W.0437')])).toEqual(['KTSA.TO.W.0085', 'KTSA.SV.W.0437']);
+    // With an earlier message about the same warning it is one entry, and the later of the two shows.
+    Object.assign(upgrade.properties, { id: 'the-upgrade', sent: '2026-12-22T23:06:00-06:00' });
+    const earlier = structuredClone(byKey('TO.W.0085'));
+    earlier.properties.sent = '2026-12-22T23:05:00-06:00';
+    for (const features of [
+      [upgrade, earlier],
+      [earlier, upgrade],
+    ]) {
+      expect(alertsFor(rogers, { features }).alerts.map(({ id }) => id)).toEqual(['the-upgrade']);
+    }
     upgrade.properties.parameters.VTEC = [
       '/O.UPG.KTSA.SV.W.0437.000000T0000Z-261223T0545Z/',
       '/O.CAN.KTSA.TO.W.0085.000000T0000Z-261223T0545Z/',
