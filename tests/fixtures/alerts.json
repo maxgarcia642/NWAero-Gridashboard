@@ -1,0 +1,346 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b84a3c79269d3c224cb04a45a3987ac4ae68081b.002.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -94.43,
+       35.34
+      ],
+      [
+       -94.4,
+       35.82
+      ],
+      [
+       -94.05,
+       35.93
+      ],
+      [
+       -94.07,
+       35.66
+      ],
+      [
+       -94.08,
+       35.6
+      ],
+      [
+       -94.08,
+       35.58
+      ],
+      [
+       -94.07,
+       35.58
+      ],
+      [
+       -94.09,
+       35.31
+      ],
+      [
+       -94.44,
+       35.24
+      ],
+      [
+       -94.43,
+       35.34
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.b84a3c79269d3c224cb04a45a3987ac4ae68081b.002.1",
+    "areaDesc": "Crawford, AR; Sebastian, AR; Washington, AR",
+    "geocode": {
+     "UGC": [
+      "ARC033",
+      "ARC131",
+      "ARC143"
+     ]
+    },
+    "onset": "2026-12-22T23:07:00-06:00",
+    "ends": "2026-12-22T23:15:00-06:00",
+    "expires": "2026-12-22T23:15:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "severity": "Severe",
+    "event": "Severe Thunderstorm Warning",
+    "headline": "Severe Thunderstorm Warning issued December 22 at 11:07PM CST until December 22 at 11:15PM CST by NWS Tulsa OK",
+    "description": "At 1107 PM CST, severe thunderstorms were located along a line from\nover Blackburn to over Lavaca, moving east at 45 mph.\n\nHAZARD...60 mph wind gusts and small hail.",
+    "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.",
+    "parameters": {
+     "VTEC": [
+      "/O.CON.KTSA.SV.W.0437.000000T0000Z-261223T0515Z/"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T04:54:00-00:00...storm...257DEG...38KT...35.8,-94.36 35.52,-94.35 35.28,-94.38"
+     ],
+     "maxWindGust": [
+      "60 MPH"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c10ca19bc6618437ddf955c1eee2efac77fe556a.001.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -94.07,
+       36.23
+      ],
+      [
+       -94.16,
+       36.37
+      ],
+      [
+       -94.02,
+       36.5
+      ],
+      [
+       -93.74,
+       36.5
+      ],
+      [
+       -93.75,
+       36.35
+      ],
+      [
+       -93.86,
+       36.31
+      ],
+      [
+       -93.87,
+       36.31
+      ],
+      [
+       -94.07,
+       36.23
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.c10ca19bc6618437ddf955c1eee2efac77fe556a.001.1",
+    "areaDesc": "Benton, AR; Carroll, AR",
+    "geocode": {
+     "UGC": [
+      "ARC007",
+      "ARC015"
+     ]
+    },
+    "onset": "2026-12-22T23:05:00-06:00",
+    "ends": "2026-12-22T23:45:00-06:00",
+    "expires": "2026-12-22T23:45:00-06:00",
+    "status": "Actual",
+    "messageType": "Alert",
+    "severity": "Extreme",
+    "event": "Tornado Warning",
+    "headline": "Tornado Warning issued December 22 at 11:05PM CST until December 22 at 11:45PM CST by NWS Tulsa OK",
+    "description": "TORTSA\n\nThe National Weather Service in Tulsa has issued a",
+    "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.",
+    "parameters": {
+     "VTEC": [
+      "/O.NEW.KTSA.TO.W.0085.261223T0505Z-261223T0545Z/"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T05:04:00-00:00...storm...223DEG...44KT...36.31,-94.07"
+     ],
+     "tornadoDetection": [
+      "RADAR INDICATED"
+     ],
+     "maxHailSize": [
+      "0.00"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.97e6075380ac4bdd66096465823c128db714e10a.003.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.97e6075380ac4bdd66096465823c128db714e10a.003.1",
+    "areaDesc": "Benton, AR; Carroll, AR; Crawford, AR; Franklin, AR; Madison, AR; Sebastian, AR; Washington, AR",
+    "geocode": {
+     "UGC": [
+      "ARC007",
+      "ARC015",
+      "ARC033",
+      "ARC047",
+      "ARC087",
+      "ARC131",
+      "ARC143"
+     ]
+    },
+    "onset": "2026-12-22T23:03:00-06:00",
+    "ends": "2026-12-23T02:00:00-06:00",
+    "expires": "2026-12-23T02:00:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "severity": "Extreme",
+    "event": "Tornado Watch",
+    "headline": "Tornado Watch issued December 22 at 11:03PM CST until December 23 at 2:00AM CST by NWS Tulsa OK",
+    "description": "TORNADO WATCH 734 REMAINS VALID UNTIL 2 AM CST WEDNESDAY FOR THE\nFOLLOWING AREAS\n\nIN ARKANSAS THIS WATCH INCLUDES 7 COUNTIES",
+    "instruction": null,
+    "parameters": {
+     "VTEC": [
+      "/O.CON.KTSA.TO.A.0734.000000T0000Z-261223T0800Z/"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3a211852f10fed6ca8b2aa5d4051f47576de5525.002.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -94.37,
+       35.83
+      ],
+      [
+       -94.3,
+       36.16
+      ],
+      [
+       -94.4,
+       36.5
+      ],
+      [
+       -93.74,
+       36.5
+      ],
+      [
+       -93.75,
+       36.01
+      ],
+      [
+       -94.37,
+       35.83
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.3a211852f10fed6ca8b2aa5d4051f47576de5525.002.1",
+    "areaDesc": "Benton, AR; Carroll, AR; Madison, AR; Washington, AR",
+    "geocode": {
+     "UGC": [
+      "ARC007",
+      "ARC015",
+      "ARC087",
+      "ARC143"
+     ]
+    },
+    "onset": "2026-12-22T22:58:00-06:00",
+    "ends": "2026-12-22T23:30:00-06:00",
+    "expires": "2026-12-22T23:30:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "severity": "Severe",
+    "event": "Severe Thunderstorm Warning",
+    "headline": "Severe Thunderstorm Warning issued December 22 at 10:58PM CST until December 22 at 11:30PM CST by NWS Tulsa OK",
+    "description": "At 1058 PM CST, severe thunderstorms were located along a line from 6\nmiles north of Bella Vista to near West Fork, moving east at 40 mph.\n\nHAZARD...60 mph wind gusts.",
+    "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.",
+    "parameters": {
+     "VTEC": [
+      "/O.CON.KTSA.SV.W.0438.000000T0000Z-261223T0530Z/"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T04:38:00-00:00...storm...254DEG...36KT...36.46,-94.44 36.14,-94.32 35.83,-94.44"
+     ],
+     "tornadoDetection": [
+      "POSSIBLE"
+     ],
+     "maxHailSize": [
+      "0.00"
+     ],
+     "maxWindGust": [
+      "60 MPH"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ad69100df6e7d439036670e93af30a3065d06222.002.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -94.33,
+       36.22
+      ],
+      [
+       -94.38,
+       36.33
+      ],
+      [
+       -94.13,
+       36.5
+      ],
+      [
+       -93.96,
+       36.27
+      ],
+      [
+       -94.13,
+       36.21
+      ],
+      [
+       -94.31,
+       36.21
+      ],
+      [
+       -94.33,
+       36.22
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.ad69100df6e7d439036670e93af30a3065d06222.002.1",
+    "areaDesc": "Benton, AR",
+    "geocode": {
+     "UGC": [
+      "ARC007"
+     ]
+    },
+    "onset": "2026-12-22T22:57:00-06:00",
+    "ends": "2026-12-22T23:15:00-06:00",
+    "expires": "2026-12-22T23:15:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "severity": "Extreme",
+    "event": "Tornado Warning",
+    "headline": "Tornado Warning issued December 22 at 10:57PM CST until December 22 at 11:15PM CST by NWS Tulsa OK",
+    "description": "At 1057 PM CST, a severe thunderstorm capable of producing a tornado\nwas located over Cave Springs, moving northeast at 40 mph.\n\nHAZARD...Tornado.",
+    "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.",
+    "parameters": {
+     "VTEC": [
+      "/O.CON.KTSA.TO.W.0084.000000T0000Z-261223T0515Z/"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T04:46:00-00:00...storm...241DEG...34KT...36.25,-94.32"
+     ],
+     "tornadoDetection": [
+      "RADAR INDICATED"
+     ],
+     "maxHailSize": [
+      "0.00"
+     ]
+    }
+   }
+  }
+ ]
+}

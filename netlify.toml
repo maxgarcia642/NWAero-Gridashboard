@@ -1,0 +1,46 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"
+
+# v1 shipped no security headers whatsoever.
+#
+# The content policy has to stay on one line, because a header cannot contain a
+# line break. Map pictures need their host in both lists: img-src for tiles that
+# load as images, connect-src for the ones that are fetched and processed first.
+# A new picture or data source does not load until its host is added here.
+# `npm run preview` sends these same headers, so check there before deploying.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), microphone=(), camera=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; img-src 'self' data: blob: https://basemap.nationalmap.gov https://mesonet.agron.iastate.edu https://planetarycomputer.microsoft.com https://radar.weather.gov; connect-src 'self' https://api.weather.gov https://air-quality-api.open-meteo.com https://satellitemaps.nesdis.noaa.gov https://gibs.earthdata.nasa.gov https://mesonet.agron.iastate.edu https://basemap.nationalmap.gov https://tiles.openfreemap.org https://planetarycomputer.microsoft.com https://naipeuwest.blob.core.windows.net https://earth-search.aws.element84.com https://sentinel-cogs.s3.us-west-2.amazonaws.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+
+# Built files carry a fingerprint of their content in their name.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Netlify does not know this ending and would send the file as plain bytes.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+[dev]
+  framework = "vite"
