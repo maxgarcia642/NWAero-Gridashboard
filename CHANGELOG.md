@@ -77,6 +77,11 @@ forward into this version, together with the repairs it had planned for 2.1.
   warning sound. It is left out now.
 - On a slow connection, the map could put the date of a newly chosen photo on
   the photo before it. It now says that the picture is loading until it is there.
+- When the connection dropped while a photo was coming in, the map could go on
+  saying that the picture is loading for as long as the page stayed open. After
+  twenty seconds without anything arriving it now says that gray areas did not
+  load, and asks for them again. A slow connection is not cut off: only silence
+  counts, not how long a picture takes.
 
 ### For developers
 

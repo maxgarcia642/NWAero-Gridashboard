@@ -17,7 +17,7 @@ import { clockTimeAndDay } from '../i18n/format.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { milesToGeometry } from '../map/geo.js';
 import { eventName, isTranslated } from './alert-names.js';
-import { isReal, issuedBy, isWithdrawn, officialText, sourceOf } from './alert-source.js';
+import { codeOf, isReal, issuedBy, isWithdrawn, officialText, sourceOf } from './alert-source.js';
 
 /** Warnings that need action now, most dangerous first. */
 const URGENT = [
@@ -55,7 +55,7 @@ function rankOf(event, severity) {
  * "/O.CON.KTSA.TO.W.0098.000000T0000Z-261223T0545Z/" becomes "KTSA.TO.W.0098".
  */
 function keyOf(parameters, id) {
-  const match = /\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(first(parameters.VTEC) ?? '');
+  const match = /\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(codeOf(parameters) ?? '');
   return match ? match[1] : id;
 }
 
@@ -122,18 +122,18 @@ export function readAlert(feature, city) {
   };
 }
 
-/**
- * One entry per warning: the message closest to the city when there are
- * several, and of two that are equally close the one sent last.
- */
+/** Of two messages about one warning: the closer one, and of two equally close the one sent last. */
+function comesBefore(alert, other) {
+  const miles = (alert.miles ?? 999) - (other.miles ?? 999);
+  return miles < 0 || (miles === 0 && (alert.sent ?? 0) > (other.sent ?? 0));
+}
+
+/** One entry per warning, however many messages about it are in the list. */
 function withoutRepeats(alerts) {
   const best = new Map();
   for (const alert of alerts) {
     const other = best.get(alert.key);
-    // Below zero when this message is the closer of the two.
-    const miles = other ? (alert.miles ?? 999) - (other.miles ?? 999) : -1;
-    const sentLater = (alert.sent ?? 0) > (other?.sent ?? 0);
-    if (miles < 0 || (miles === 0 && sentLater)) best.set(alert.key, alert);
+    if (!other || comesBefore(alert, other)) best.set(alert.key, alert);
   }
   return [...best.values()];
 }

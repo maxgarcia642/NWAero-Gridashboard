@@ -9,7 +9,7 @@
  */
 
 import { deflateSync } from 'node:zlib';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openCog, parseHeader, readBlock, toLevels, undoPredictor } from '../src/map/cog.js';
 import { lonLatToTile, tileToLonLat, toUtm15 } from '../src/map/geo.js';
 import { SharedCache } from '../src/map/shared-cache.js';
@@ -220,6 +220,112 @@ describe('an image file', () => {
     expect([...undoPredictor(Uint8Array.of(250, 10, 10, 1, 2, 3), 3, 1)]).toEqual([
       250, 4, 14, 1, 3, 6,
     ]);
+  });
+});
+
+/* ---------------- when a file stops answering ---------------- */
+
+describe('a read of an image file', () => {
+  const OTHER = 'https://files.test/other.tif';
+  const file = makeFile();
+
+  /** The bytes that a request asks for. */
+  const asked = ({ headers }) => {
+    const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(headers.Range);
+    return file.slice(Number(from), Number(to) + 1);
+  };
+  const atOnce = (_url, options) => new Response(asked(options), { status: 206 });
+  /** Five parts with twelve seconds before each: a minute for one read. */
+  const slowly = (_url, options) => {
+    const bytes = asked(options);
+    const size = Math.ceil(bytes.length / 5);
+    const body = new ReadableStream({
+      async start(controller) {
+        for (let at = 0; at < bytes.length; at += size) {
+          await new Promise((resolve) => setTimeout(resolve, 12_000));
+          controller.enqueue(bytes.slice(at, at + size));
+        }
+        controller.close();
+      },
+    });
+    return new Response(body, { status: 206 });
+  };
+  /** As a connection that has gone: no answer, and no error either. */
+  const never = (_url, { signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason));
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('is given up when nothing has come in for twenty seconds', async () => {
+    stubNetwork([[FILE, never]]);
+    const failed = vi.fn();
+    openCog(FILE).catch(failed);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(failed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(failed.mock.calls[0][0]).toMatchObject({ name: 'TimeoutError' });
+  });
+
+  it('is given up when a file breaks off halfway', async () => {
+    const body = new ReadableStream({
+      start: (controller) => controller.enqueue(file.slice(0, 500)),
+    });
+    stubNetwork([[FILE, new Response(body, { status: 206 })]]);
+    const failed = vi.fn();
+    openCog(FILE).catch(failed);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(failed).not.toHaveBeenCalled();
+    // It looks every five seconds, so the silence can last that much longer.
+    await vi.advanceTimersByTimeAsync(5_001);
+    expect(failed.mock.calls[0][0]).toMatchObject({ name: 'TimeoutError' });
+  });
+
+  it('goes on for as long as parts keep coming, however slowly', async () => {
+    stubNetwork([[FILE, slowly]]);
+    const reading = openCog(FILE).then((cog) => readBlock(cog, cog.levels[0], 2, 1));
+    // One minute for the table of contents and one for the block.
+    await vi.advanceTimersByTimeAsync(121_000);
+    expect([...(await reading).slice(0, 3)]).toEqual([128, 64, 99]);
+  });
+
+  it('waits its turn for as long as another read still comes in', async () => {
+    // A browser holds a request back while six others to the same server are under way.
+    const held = async (url, options) => {
+      await new Promise((resolve) => setTimeout(resolve, 50_000));
+      return atOnce(url, options);
+    };
+    stubNetwork([
+      [FILE, slowly],
+      [OTHER, held],
+    ]);
+    const both = Promise.all([openCog(FILE), openCog(OTHER)]);
+    await vi.advanceTimersByTimeAsync(61_000);
+    const [, last] = await both;
+    expect(last.levels).toHaveLength(2);
+  });
+
+  it('ends at once when its part of the map has gone out of view, and lets the file go', async () => {
+    const cancel = vi.fn();
+    stubNetwork([[FILE, new Response(new ReadableStream({ cancel }), { status: 206 })]]);
+    const tile = new AbortController();
+    const outcome = expect(openCog(FILE, tile.signal)).rejects.toThrow('out of view');
+    await vi.advanceTimersByTimeAsync(0);
+    tile.abort(new Error('out of view'));
+    await outcome;
+    expect(cancel).toHaveBeenCalledTimes(1);
+    // And nothing is left behind that would go off later.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('is not started for a part of the map that has already gone', async () => {
+    const requests = stubNetwork([[FILE, atOnce]]);
+    await expect(openCog(FILE, AbortSignal.abort(new Error('gone')))).rejects.toThrow('gone');
+    expect(requests).toHaveLength(0);
   });
 });
 

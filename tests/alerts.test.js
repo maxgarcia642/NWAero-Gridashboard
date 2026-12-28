@@ -151,6 +151,32 @@ describe('the alert list', () => {
     expect(alertsFor(rogers, { features: [bare] }).alerts).toHaveLength(1);
   });
 
+  // The weather service sends one message per code: none of 5,675 messages read
+  // in December 2026 had two. Should one ever come, a warning that stands is not lost.
+  it('keeps a message with two codes unless both say that the alert is over', () => {
+    const upgrade = structuredClone(byKey('TO.W.0085'));
+    upgrade.properties.parameters.VTEC = [
+      '/O.UPG.KTSA.SV.W.0437.000000T0000Z-261223T0545Z/',
+      '/O.NEW.KTSA.TO.W.0085.261223T0505Z-261223T0545Z/',
+    ];
+    // It counts as a message about the warning that goes on, in whichever order
+    // the codes come, and does not take the place of another alert's message.
+    const keys = (features) => alertsFor(rogers, { features }).alerts.map(({ key }) => key);
+    expect(keys([upgrade])).toEqual(['KTSA.TO.W.0085']);
+    upgrade.properties.parameters.VTEC.reverse();
+    expect(keys([upgrade, byKey('SV.W.0437')])).toEqual(['KTSA.TO.W.0085', 'KTSA.SV.W.0437']);
+    upgrade.properties.parameters.VTEC = [
+      '/O.UPG.KTSA.SV.W.0437.000000T0000Z-261223T0545Z/',
+      '/O.CAN.KTSA.TO.W.0085.000000T0000Z-261223T0545Z/',
+    ];
+    expect(alertsFor(rogers, { features: [upgrade] }).alerts).toHaveLength(0);
+    // A code that is not a list, as an older answer of the service may have it.
+    upgrade.properties.parameters.VTEC = '/O.CAN.KTSA.TO.W.0085.000000T0000Z-261223T0545Z/';
+    expect(alertsFor(rogers, { features: [upgrade] }).alerts).toHaveLength(0);
+    upgrade.properties.parameters.VTEC = '/O.CON.KTSA.TO.W.0085.000000T0000Z-261223T0545Z/';
+    expect(alertsFor(rogers, { features: [upgrade] }).alerts).toHaveLength(1);
+  });
+
   it('does not sound for a watch that has been replaced', () => {
     const replaced = structuredClone(byKey('TO.A.0734'));
     replaced.properties.urgency = 'Past';

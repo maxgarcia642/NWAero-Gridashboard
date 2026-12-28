@@ -157,14 +157,93 @@ export function toLevels(images) {
   };
 }
 
+/**
+ * How long the files may keep silent before a read is given up, in
+ * milliseconds. How long a read takes says little: a block of a satellite scene
+ * is about 2 MB, and a weak connection brings it slowly but steadily. Silence
+ * says that the connection has gone.
+ *
+ * It is the silence of all reads together, not of one. A browser sends six
+ * requests at a time to one server and keeps the rest waiting, so on a weak
+ * connection a read hears nothing for minutes while the ones before it come in.
+ * One that has stalled by itself is given up once the others are through.
+ */
+const SILENCE = 20_000;
+/** How often a read looks whether anything has come in. */
+const LOOK_EVERY = 5_000;
+
+/** Counts the parts of all files as they come in. */
+let heard = 0;
+
+/** Calls a request off when the files have been silent for too long. Returns how to stop watching. */
+function watchSilence(request) {
+  let last = heard;
+  let quiet = 0;
+  const timer = setInterval(() => {
+    quiet = heard === last ? quiet + LOOK_EVERY : 0;
+    last = heard;
+    if (quiet >= SILENCE) {
+      request.abort(new DOMException('The image files stopped answering', 'TimeoutError'));
+    }
+  }, LOOK_EVERY);
+  return () => clearInterval(timer);
+}
+
+/** Takes a body in part by part, so that each part counts as a sign of life. */
+async function collect(body, signal) {
+  signal.throwIfAborted();
+  const reader = body.getReader();
+  // Not every body ends by itself when its request is called off.
+  const stop = () => reader.cancel(signal.reason).catch(() => {});
+  signal.addEventListener('abort', stop, { once: true });
+  const parts = [];
+  let length = 0;
+  try {
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      heard += 1;
+      parts.push(next.value);
+      length += next.value.byteLength;
+    }
+    // A body that was ended by the line above looks as if it had come to its end.
+    signal.throwIfAborted();
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
+  const whole = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.byteLength;
+  }
+  return whole.buffer;
+}
+
+/**
+ * Reads one part of a file. A read that has stalled is given up, so that the
+ * map can say that a part is missing and ask for it again. Left alone, it would
+ * keep its square of the map waiting for as long as the page is open.
+ */
 async function readRange(url, start, end, signal) {
-  const response = await fetch(url, {
-    headers: { Range: `bytes=${start}-${end - 1}` },
-    credentials: 'omit',
-    signal,
-  });
-  if (response.status !== 206) throw new Error(`Image file returned HTTP ${response.status}`);
-  return response.arrayBuffer();
+  signal?.throwIfAborted();
+  const request = new AbortController();
+  const leave = () => request.abort(signal.reason);
+  signal?.addEventListener('abort', leave, { once: true });
+  const unwatch = watchSilence(request);
+  try {
+    const response = await fetch(url, {
+      headers: { Range: `bytes=${start}-${end - 1}` },
+      credentials: 'omit',
+      signal: request.signal,
+    });
+    heard += 1;
+    if (response.status !== 206) throw new Error(`Image file returned HTTP ${response.status}`);
+    return await collect(response.body, request.signal);
+  } finally {
+    unwatch();
+    signal?.removeEventListener('abort', leave);
+    // Nothing more is wanted. A server that ignores the range would go on to send its whole file.
+    request.abort();
+  }
 }
 
 /** Undoes TIFF predictor 2, which stores each value as the change from its left neighbour. */

@@ -410,6 +410,14 @@ describe('warnings on the map', () => {
     expect(motionShapes([cancelled, replaced], () => 'x', STORM_NIGHT)).toEqual([]);
     expect(warningShapes([saved.features[1]], label, STORM_NIGHT)).toHaveLength(1);
     expect(motionShapes([saved.features[1]], () => 'x', STORM_NIGHT)).toHaveLength(4);
+    // A message with a second code, for a warning that goes on, is still drawn.
+    const both = structuredClone(saved.features[1]);
+    both.properties.parameters.VTEC = [
+      '/O.UPG.KTSA.SV.W.0437.000000T0000Z-261223T0545Z/',
+      '/O.NEW.KTSA.TO.W.0085.261223T0505Z-261223T0545Z/',
+    ];
+    expect(warningShapes([both], label, STORM_NIGHT)).toHaveLength(1);
+    expect(motionShapes([both], () => 'x', STORM_NIGHT)).toHaveLength(4);
   });
 
   it('carry the office, the time and the weather service’s own page, for the popup and the list', () => {

@@ -33,11 +33,31 @@ export const isReal = ({ properties }) => (properties?.status ?? 'Actual') === '
  * or it is a "Cancel" message. One of the three is enough.
  *
  * On December 24, 2026 this was 28 of the 948 messages on the national list.
+ *
+ * A message carries one code. When a watch becomes a warning, the service sends
+ * the "UPG" for the watch and the "NEW" for the warning as two messages: none of
+ * 5,675 read in December 2026 had two codes. Should one ever come with two, it
+ * is left out only if both say so. Better one alert too many.
  */
 export function isWithdrawn({ properties }) {
   if (properties?.urgency === 'Past' || properties?.messageType === 'Cancel') return true;
-  // "/O.CAN.KTSA.TO.W.0098.000000T0000Z-261223T0545Z/"
-  return /^\/[A-Z]\.(?:CAN|UPG)\./.test(String(first(properties?.parameters?.VTEC) ?? ''));
+  const codes = codesOf(properties?.parameters);
+  return codes.length > 0 && codes.every(saysOver);
+}
+
+/** The codes of a message, as a list. "/O.CAN.KTSA.TO.W.0098.000000T0000Z-261223T0545Z/" */
+const codesOf = (parameters) => [parameters?.VTEC ?? []].flat().map(String);
+
+/** Whether a code says that its alert has been cancelled or replaced. */
+const saysOver = (code) => /^\/[A-Z]\.(?:CAN|UPG)\./.test(code);
+
+/**
+ * The code of the alert that a message is about, or null for a message without
+ * one. Of two codes it is the one for the alert that goes on.
+ */
+export function codeOf(parameters) {
+  const codes = codesOf(parameters);
+  return codes.find((code) => !saysOver(code)) ?? codes[0] ?? null;
 }
 
 /**
